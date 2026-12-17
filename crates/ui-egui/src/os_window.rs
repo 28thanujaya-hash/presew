@@ -4,7 +4,7 @@
 //! rules can match them. Without one the app id is empty.
 
 /// Matches the `.desktop` file and hicolor icon name, so Wayland docks pick up the icon.
-pub const APP_ID: &str = "ai.storyteller.wordcraft";
+pub const APP_ID: &str = "pre3.presew";
 
 /// Immutable startup identity. The desktop selects it before any UI/runtime service is created.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +43,7 @@ pub fn app_id() -> &'static str {
 
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => "WordCraft",
+        LaunchIdentity::Stable => "PreseW",
         LaunchIdentity::NightlyV1 => "WordCraft Nightly",
     }
 }
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn the_channel_names_are_distinct_and_keep_the_stable_name() {
-        assert_eq!(name_for(LaunchIdentity::Stable), "WordCraft");
+        assert_eq!(name_for(LaunchIdentity::Stable), "PreseW");
         assert_eq!(name_for(LaunchIdentity::NightlyV1), "WordCraft Nightly");
     }
 }

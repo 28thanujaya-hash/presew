@@ -13,9 +13,9 @@ use serde_json::json;
 #[cfg(target_os = "macos")]
 use wordcraft_ui_egui::{WordApp, i18n};
 
-const APP_NAME: &str = "WordCraft";
-const ABOUT: &str = "About WordCraft";
-const QUIT: &str = "Quit WordCraft";
+const APP_NAME: &str = "PreseW";
+const ABOUT: &str = "About PreseW";
+const QUIT: &str = "Quit PreseW";
 
 /// Edit menu entries: `(command id, English label, default macOS chord)`.
 const EDIT_ITEMS: [Option<(&str, &str, Option<Chord>)>; 9] = [

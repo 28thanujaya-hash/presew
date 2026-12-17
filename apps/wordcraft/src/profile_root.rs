@@ -13,8 +13,8 @@ use std::path::PathBuf;
 
 use craft_nightly::AppProfileSpec;
 
-pub const APP_ID: &str = "wordcraft";
-pub const DISPLAY_NAME: &str = "WordCraft";
+pub const APP_ID: &str = "pre3.presew";
+pub const DISPLAY_NAME: &str = "PreseW";
 pub const STABLE_PACKAGE_ID: &str = "ai.storyteller.wordcraft";
 pub const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.wordcraft.nightly";
 pub const STABLE_DIR_NAMES: &[&str] = &["wordcraft", "WordCraft", "craft-fonts", "Craft Fonts"];
@@ -60,11 +60,11 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
         if let Some(local) =
             non_empty_abs(&env, "LOCALAPPDATA").or_else(|| non_empty_abs(&env, "USERPROFILE").map(|p| p.join("AppData").join("Local")))
         {
-            roots.push(local.join("Programs").join("ArtCraft").join("WordCraft"));
+            roots.push(local.join("Programs").join("Pre3").join("PreseW"));
         }
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(&env, key) {
-                roots.push(base.join("ArtCraft").join("WordCraft"));
+                roots.push(base.join("Pre3").join("PreseW"));
             }
         }
     }
@@ -175,9 +175,9 @@ mod tests {
             (String::from("ProgramFiles(x86)"), OsString::from(r"C:\Program Files (x86)")),
         ]);
         let roots = extra_forbidden_roots_with(|k| env.get(k).cloned());
-        assert!(roots.contains(&PathBuf::from(r"C:\Users\tester\AppData\Local\Programs\ArtCraft\WordCraft")));
-        assert!(roots.contains(&PathBuf::from(r"C:\Program Files\ArtCraft\WordCraft")));
-        assert!(roots.contains(&PathBuf::from(r"C:\Program Files (x86)\ArtCraft\WordCraft")));
+        assert!(roots.contains(&PathBuf::from(r"C:\Users\tester\AppData\Local\Programs\Pre3\PreseW")));
+        assert!(roots.contains(&PathBuf::from(r"C:\Program Files\Pre3\PreseW")));
+        assert!(roots.contains(&PathBuf::from(r"C:\Program Files (x86)\Pre3\PreseW")));
     }
 
     #[test]
