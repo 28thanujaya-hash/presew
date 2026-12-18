@@ -192,6 +192,9 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
         super::word_names::chart_data(ui);
     });
+    row.group(RibbonGroup::new("chartStyles", tl!("Chart Styles").to_string(), IconId::new("chart").into()), |ui| {
+        super::word_names::chart_styles(ui);
+    });
     row.group(RibbonGroup::new("type", tl!("Type").to_string(), IconId::new("changeChartType").into()), |ui| {
         Button::command(CommandRef::new("chart.type"))
             .label(tl!("Change\nChart Type").to_string())

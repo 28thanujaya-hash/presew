@@ -64,6 +64,12 @@ pub fn specs() -> Vec<CommandSpec> {
         .params(r#"{"type": "column|columnStacked|bar|barStacked|line|area|pie|doughnut|scatter"}"#)
         .when(has_model_chart),
         CommandSpec::new("chart.editData", "Edit Data", "Chart Design › Data", |s, v| {
+            if p::bool(v, "swap").unwrap_or(false) {
+                return switch_row_column(s);
+            }
+            if p::bool(v, "refresh").unwrap_or(false) {
+                return refresh_data(s);
+            }
             let d = v.get("data").unwrap_or(v);
             let (cats, series) = (d.get("categories"), d.get("series"));
             if cats.is_none() && series.is_none() {
@@ -93,7 +99,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(())
             })
         })
-        .params(r#"{"data": {"categories"?: [string], "series"?: [{"name": string, "values": [number|null]}]}}"#)
+        .params(r#"{"data": {"categories"?: [string], "series"?: [{"name": string, "values": [number|null]}]}, "swap"?: bool (exchange categories and series), "refresh"?: bool (write the embedded data again)}"#)
         .when(has_chart),
         CommandSpec::new("chart.title", "Chart Title", "Chart Design › Chart Layouts › Add Chart Element", |s, v| {
             let text = match v.get("text") {
@@ -203,6 +209,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let i = p::u64(v, "index").unwrap_or(0) as usize;
             let mut set = ChartSeries::default();
             let mut fill_auto = false;
+            let mut line_auto = false;
             if let Some(x) = v.get("fill") {
                 match x {
                     Value::String(t) if t.eq_ignore_ascii_case("none") => set.no_fill = true,
@@ -215,9 +222,10 @@ pub fn specs() -> Vec<CommandSpec> {
             if let Some(x) = v.get("line") {
                 match x {
                     Value::String(t) if t.eq_ignore_ascii_case("none") => set.no_line = true,
+                    Value::String(t) if t.eq_ignore_ascii_case("auto") => line_auto = true,
                     Value::Null => set.no_line = true,
                     Value::Number(n) => set.line_w = n.as_f64().filter(|w| w.is_finite()).map(|w| w.clamp(0.0, 20.0) as f32),
-                    other => return Err(CmdError::Params(format!("`line`: a width in points, \"none\" or null, not `{other}`"))),
+                    other => return Err(CmdError::Params(format!("`line`: a width in points, \"auto\", \"none\" or null, not `{other}`"))),
                 }
             }
             set.markers = p::bool(v, "markers").or_else(|| p::bool(v, "marker"));
@@ -241,6 +249,10 @@ pub fn specs() -> Vec<CommandSpec> {
                 if fill_auto {
                     s.fill = None;
                     s.no_fill = false;
+                }
+                if line_auto {
+                    s.line_w = None;
+                    s.no_line = false;
                 }
                 if let Some(f) = &set.fill {
                     s.fill = Some(*f);
@@ -272,9 +284,123 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(())
             })
         })
-        .params(r#"{"index"?: 0-based series (default 0), "fill"?: "RRGGBB"|"auto" (the chart's accent colour, clears No fill)|null|"none", "line"?: number (pt)|null|"none", "markers"?: bool, "smooth"?: bool, "labels"?: bool, "format"?: string|null (null: use the chart default)} (markers and smoothing: line or scatter; fill and line: unavailable for pie or doughnut)"#)
+        .params(r#"{"index"?: 0-based series (default 0), "fill"?: "RRGGBB"|"auto" (the chart's accent colour, clears No fill)|null|"none", "line"?: number (pt)|"auto" (the chart's line)|null|"none", "markers"?: bool, "smooth"?: bool, "labels"?: bool, "format"?: string|null (null: use the chart default)} (markers and smoothing: line or scatter; fill and line: unavailable for pie or doughnut)"#)
         .when(has_chart),
+        CommandSpec::new("chart.quickLayout", "Quick Layout", "Chart Design › Chart Layouts", quick_layout)
+            .params(r#"{"layout"?: "titleLegend|titleLabels|clean"}"#)
+            .when(has_chart),
+        CommandSpec::new("chart.changeColors", "Change Colors", "Chart Design › Chart Styles", change_colors)
+            .params(r#"{"palette"?: "colorful|monochrome"}"#)
+            .when(has_chart),
+        CommandSpec::new("chart.resetStyle", "Reset to Match Style", "Format › Current Selection", reset_style).when(has_chart),
     ]
+}
+
+/// A preset of title, legend, and data labels. It only calls those three commands.
+fn quick_layout(s: &mut Session, v: &Value) -> CmdResult {
+    let name = p::str(v, "layout").unwrap_or("titleLegend");
+    let (title, legend, labels) = match name {
+        "titleLegend" => (json!("Chart Title"), json!("right"), json!(false)),
+        "titleLabels" => (json!("Chart Title"), json!("none"), json!(true)),
+        "clean" => (Value::Null, json!("none"), json!(false)),
+        other => return Err(CmdError::Params(format!("unknown layout `{other}` (titleLegend|titleLabels|clean)"))),
+    };
+    s.run("chart.title", &json!({"text": title}))?;
+    s.run("chart.legend", &json!({"pos": legend}))?;
+    s.run("chart.dataLabels", &json!({"on": labels}))?;
+    Ok(json!({"layout": name}))
+}
+
+/// Colour every series from one palette, through `chart.series`.
+fn change_colors(s: &mut Session, v: &Value) -> CmdResult {
+    let palette = p::str(v, "palette").unwrap_or("colorful");
+    let colors: &[&str] = match palette {
+        "colorful" => &["5B9BD5", "ED7D31", "A9D08E", "FFC000", "4472C4"],
+        "monochrome" => &["2F5496", "5B9BD5", "9DC3E6", "BDD7EE", "DEEBF7"],
+        other => return Err(CmdError::Params(format!("unknown palette `{other}` (colorful|monochrome)"))),
+    };
+    let spec = selected_chart(s);
+    if spec.as_ref().is_some_and(|c| c.kind.is_round()) {
+        return Err(CmdError::Disabled("pie and doughnut charts take their colours from the chart".into()));
+    }
+    let n = spec.map(|c| c.series.len()).unwrap_or(0);
+    if n == 0 {
+        return Err(CmdError::Disabled("the chart has no series".into()));
+    }
+    for i in 0..n {
+        s.run("chart.series", &json!({"index": i, "fill": colors[i % colors.len()]}))?;
+    }
+    Ok(json!({"palette": palette}))
+}
+
+/// Drop series fill and line overrides so the chart style shows through.
+fn reset_style(s: &mut Session, _: &Value) -> CmdResult {
+    let spec = selected_chart(s).ok_or_else(|| CmdError::Disabled("no chart selected".into()))?;
+    let round = spec.kind.is_round();
+    let n = spec.series.len();
+    drop(spec);
+    if n == 0 {
+        return Err(CmdError::Disabled("the chart has no series".into()));
+    }
+    for i in 0..n {
+        if round {
+            s.run("chart.series", &json!({"index": i, "labels": false}))?;
+        } else {
+            s.run("chart.series", &json!({"index": i, "fill": "auto", "line": "auto"}))?;
+        }
+    }
+    Ok(json!({"reset": true}))
+}
+
+/// Categories become series names, and each old category becomes a series.
+fn switch_row_column(s: &mut Session) -> CmdResult {
+    let spec = selected_chart(s).ok_or_else(|| CmdError::Disabled("no chart selected".into()))?;
+    if spec.series.is_empty() {
+        return Err(CmdError::Disabled("the chart has no series to switch".into()));
+    }
+    let cats: Vec<String> = spec.series.iter().map(|ser| if ser.name.is_empty() { "Series".into() } else { ser.name.clone() }).collect();
+    let n = spec.categories.len().max(spec.series.iter().map(|ser| ser.values.len()).max().unwrap_or(0));
+    if n == 0 {
+        return Err(CmdError::Disabled("the chart has no values to switch".into()));
+    }
+    let series = (0..n)
+        .map(|i| {
+            let name = spec.categories.get(i).cloned().filter(|t| !t.is_empty()).unwrap_or_else(|| format!("Row {}", i + 1));
+            let values: Vec<Option<f64>> = spec.series.iter().map(|ser| ser.values.get(i).copied().flatten()).collect();
+            (name, values)
+        })
+        .collect();
+    drop(spec);
+    write_chart_data(s, cats, series)
+}
+
+/// Write the chart's current embedded categories and series again.
+fn refresh_data(s: &mut Session) -> CmdResult {
+    let spec = selected_chart(s).ok_or_else(|| CmdError::Disabled("no chart selected".into()))?;
+    let cats = spec.categories.clone();
+    let series = spec.series.iter().map(|ser| (ser.name.clone(), ser.values.clone())).collect();
+    drop(spec);
+    write_chart_data(s, cats, series)
+}
+
+fn write_chart_data(s: &mut Session, cats: Vec<String>, series: Vec<(String, Vec<Option<f64>>)>) -> CmdResult {
+    if selected_kept(s).is_some() {
+        let series = series.into_iter().map(|(name, values)| SeriesData { name, values }).collect();
+        return edit_kept(s, &PartEdit::Data { categories: Some(cats), series: Some(series) });
+    }
+    edit(s, move |c| {
+        let kind = c.kind;
+        c.categories = cats.clone();
+        c.series = series
+            .iter()
+            .enumerate()
+            .map(|(i, (name, values))| match c.series.get(i) {
+                Some(old) => ChartSeries { name: name.clone(), values: values.clone(), ..old.clone() },
+                None => ChartSeries::new(kind, name.clone(), values.clone()),
+            })
+            .collect();
+        Ok(())
+    })
 }
 
 /// Whether the DOCX chart series supports markers and smoothing.

@@ -239,10 +239,46 @@ pub(super) fn chart_layouts(ui: &mut egui::Ui) {
             .label(tl!("Data Labels").to_string())
             .show(ui);
     });
+    let face = Button::new(tl!("Quick Layout").to_string()).icon(IconId::new("chartTitle"));
+    menu_button(ui, face, tl!("Quick Layout").to_string(), Some("chart.quickLayout"), |ui, _| {
+        for (label, layout) in [("Title and Legend", "titleLegend"), ("Title and Labels", "titleLabels"), ("Clean", "clean")] {
+            MenuItem::command(CommandRef::with_params("chart.quickLayout", json!({"layout": layout})))
+                .label(tl!(label).to_string())
+                .show(ui);
+        }
+    });
+}
+
+pub(super) fn chart_styles(ui: &mut egui::Ui) {
+    let face = Button::new(tl!("Change Colors").to_string()).icon(IconId::new("chart"));
+    menu_button(ui, face, tl!("Change Colors").to_string(), Some("chart.changeColors"), |ui, _| {
+        for (label, palette) in [("Colorful", "colorful"), ("Monochrome", "monochrome")] {
+            MenuItem::command(CommandRef::with_params("chart.changeColors", json!({"palette": palette})))
+                .label(tl!(label).to_string())
+                .show(ui);
+        }
+    });
+    let face = Button::new(tl!("ChartStylesGallery").to_string()).icon(IconId::new("chart"));
+    menu_button(ui, face, tl!("ChartStylesGallery").to_string(), Some("chart.changeColors"), |ui, _| {
+        MenuItem::command(CommandRef::with_params("chart.changeColors", json!({"palette": "colorful"})))
+            .label(tl!("Colorful").to_string())
+            .show(ui);
+        MenuItem::command(CommandRef::with_params("chart.changeColors", json!({"palette": "monochrome"})))
+            .label(tl!("Monochrome").to_string())
+            .show(ui);
+        MenuItem::command(CommandRef::with_params("chart.quickLayout", json!({"layout": "titleLegend"})))
+            .label(tl!("Title and Legend").to_string())
+            .show(ui);
+        MenuItem::command(CommandRef::with_params("chart.quickLayout", json!({"layout": "clean"})))
+            .label(tl!("Clean").to_string())
+            .show(ui);
+    });
 }
 
 pub(super) fn chart_data(ui: &mut egui::Ui) {
     button(ui, "Select Data...", "chart.editData");
+    button_params(ui, "Switch Row/Column", "chart.editData", json!({"swap": true}));
+    button_params(ui, "Refresh Data", "chart.editData", json!({"refresh": true}));
 }
 
 /// Equation › Tools, Conversions and Structures under Word's names.
