@@ -164,8 +164,8 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
                 // `picture.size` locks the aspect ratio, so one side is enough and the other follows.
-                size_field(ui, app, "W:", "width", w0, true, 1.0..=4000.0);
-                size_field(ui, app, "H:", "height", h0, true, 1.0..=4000.0);
+                size_field(ui, app, "Shape Width", "width", w0, true, 1.0..=4000.0);
+                size_field(ui, app, "Shape Height", "height", h0, true, 1.0..=4000.0);
                 rotation_field(ui, app);
             });
             Row::new().show(ui, |ui, _| {

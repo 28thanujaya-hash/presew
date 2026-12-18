@@ -516,15 +516,26 @@ pub fn specs() -> Vec<CommandSpec> {
                 "subtle" => ("FFFFFF", "5B9BD5", None),
                 other => return Err(CmdError::Params(format!("unknown style `{other}` (subtle|moderate|intense)"))),
             };
+            // A chart is not a shape. Quick Styles on the chart Format tab still has to colour it.
+            if crate::cmd::chart::selected_chart(s).is_some() {
+                let palette = if style == "subtle" { "monochrome" } else { "colorful" };
+                return s.run("chart.changeColors", &json!({"palette": palette}));
+            }
             s.run("shape.fill", &json!({"color": fill}))?;
             s.run("shape.outline", &json!({"color": line, "width": 1.5}))?;
             if let Some(preset) = shadow {
                 let _ = s.run("shape.effects", &json!({"shadow": preset}));
             }
-            Ok(json!({"style": style}))
+            Ok(json!({"style": style, "fill": fill, "line": line, "shadow": shadow}))
         })
         .params(r#"{"style"?: "subtle|moderate|intense"}"#)
-        .when(has_shape_or_canvas),
+        .when(|s| {
+            if has_shape_or_canvas(s).is_none() || crate::cmd::chart::selected_chart(s).is_some() {
+                None
+            } else {
+                Some("select a shape or a chart")
+            }
+        }),
         CommandSpec::new("shape.editPoints", "Edit Points", "Shape Format › Insert Shapes", |s, _| {
             s.status = "Edit Points is not available for this shape.".into();
             Ok(json!({"points": false}))

@@ -568,7 +568,7 @@ fn contextual_tabs_follow_the_selection() {
 }
 
 /// #7974: SmartArt Design keeps its Layouts gallery to one strip, as tall as the other groups, and the Size
-/// fields show their H: and W: labels.
+/// fields show their Shape Height and Shape Width labels.
 #[test]
 fn smart_art_design_layouts_are_one_strip_and_size_is_labelled() {
     use egui::accesskit::Role;
@@ -577,7 +577,7 @@ fn smart_art_design_layouts_are_one_strip_and_size_is_labelled() {
     let h = tab_harness(a, "SmartArt Design");
     let height = |name: &str| h.get_by_role_and_label(Role::Group, name).rect().height();
     assert!(height("Layouts") <= height("Create Graphic") * 1.2, "Layouts: {} vs {}", height("Layouts"), height("Create Graphic"));
-    for side in ["H:", "W:"] {
+    for side in ["Shape Height", "Shape Width"] {
         let roles: Vec<Role> = h.query_all(By::new().label(side)).map(|n| n.accesskit_node().role()).collect();
         assert_eq!(roles, [Role::SpinButton], "{side} names its field once");
     }
@@ -778,11 +778,11 @@ fn picture_width_typed_in_pixels_keeps_the_proportions() {
     let mut h = tab_harness(a, "Picture Format");
     let undo = h.state().session.undo_depth();
     // The unit is the field's own adornment, so it shows in the number: 15 pt is 0.53 cm.
-    let shown = h.get_by_role_and_label(Role::SpinButton, "W:").accesskit_node().numeric_value().unwrap_or(f64::NAN);
+    let shown = h.get_by_role_and_label(Role::SpinButton, "Shape Width").accesskit_node().numeric_value().unwrap_or(f64::NAN);
     assert!((shown - 15.0 * 2.54 / 72.0).abs() < 0.01, "the interface unit: {shown:?}");
-    h.get_by_role_and_label(Role::SpinButton, "W:").click();
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").click();
     crate::test_harness::frames(&mut h, 2);
-    h.get_by_role_and_label(Role::SpinButton, "W:").type_text("300 px");
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").type_text("300 px");
     crate::test_harness::frames(&mut h, 2);
     h.key_press(egui::Key::Enter);
     crate::test_harness::frames(&mut h, 3);
@@ -792,9 +792,9 @@ fn picture_width_typed_in_pixels_keeps_the_proportions() {
     assert_eq!(object_size(h.state()), Some((15.0, 7.5)), "one undo step");
     // Esc throws a typed size away.
     let undo_before = h.state().session.undo_depth();
-    h.get_by_role_and_label(Role::SpinButton, "W:").click();
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").click();
     crate::test_harness::frames(&mut h, 2);
-    h.get_by_role_and_label(Role::SpinButton, "W:").type_text("500 px");
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").type_text("500 px");
     h.key_press(egui::Key::Escape);
     crate::test_harness::frames(&mut h, 3);
     assert_eq!(object_size(h.state()), Some((15.0, 7.5)), "Esc cancels the typing");
@@ -889,7 +889,7 @@ fn shape_size_fields_use_the_interface_unit() {
     {
         let h = harness(units, None, None);
         let (w, ht) = object_size(h.state()).unwrap();
-        for (side, pt) in [("W:", w), ("H:", ht)] {
+        for (side, pt) in [("Shape Width", w), ("Shape Height", ht)] {
             let shown = h.get_by_role_and_label(Role::SpinButton, side).accesskit_node().numeric_value().unwrap_or(f64::NAN);
             let want = f64::from(pt) * per_pt;
             assert!((shown - want).abs() <= want * 0.01 + 0.005, "{units}, {side} {shown:?}, want about {want}");
@@ -902,7 +902,7 @@ fn shape_size_fields_use_the_interface_unit() {
             let mut h = harness(units, picture.then(png_data).as_deref(), wh);
             let (before, undo) = (object_size(h.state()), h.state().session.undo_depth());
             assert!(wh.is_none() || before == wh, "showing the tab changes nothing: {before:?}");
-            for (side, key) in [("W:", egui::Key::Enter), ("H:", egui::Key::Tab)] {
+            for (side, key) in [("Shape Width", egui::Key::Enter), ("Shape Height", egui::Key::Tab)] {
                 h.get_by_role_and_label(Role::SpinButton, side).click();
                 crate::test_harness::frames(&mut h, 2);
                 h.key_press(key);
@@ -915,7 +915,7 @@ fn shape_size_fields_use_the_interface_unit() {
     let mut h = harness("centimeters", None, None);
     let (w0, h0) = object_size(h.state()).unwrap();
     let undo = h.state().session.undo_depth();
-    for (side, typed, key, want) in [("W:", "3 cm", egui::Key::Enter, (85.04, h0)), ("H:", "300 px", egui::Key::Tab, (85.04, 225.0))] {
+    for (side, typed, key, want) in [("Shape Width", "3 cm", egui::Key::Enter, (85.04, h0)), ("Shape Height", "300 px", egui::Key::Tab, (85.04, 225.0))] {
         h.get_by_role_and_label(Role::SpinButton, side).click();
         crate::test_harness::frames(&mut h, 2);
         h.get_by_role_and_label(Role::SpinButton, side).type_text(typed);
@@ -930,9 +930,9 @@ fn shape_size_fields_use_the_interface_unit() {
     h.state_mut().run("edit.undo", json!({})).unwrap();
     assert_eq!(object_size(h.state()), Some((w0, h0)));
     crate::test_harness::frames(&mut h, 2);
-    h.get_by_role_and_label(Role::SpinButton, "W:").click();
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").click();
     crate::test_harness::frames(&mut h, 2);
-    h.get_by_role_and_label(Role::SpinButton, "W:").type_text("10 cm");
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").type_text("10 cm");
     h.key_press(egui::Key::Escape);
     crate::test_harness::frames(&mut h, 3);
     assert_eq!(object_size(h.state()), Some((w0, h0)), "Esc cancels the typing");
@@ -942,9 +942,9 @@ fn shape_size_fields_use_the_interface_unit() {
     let png = wordcraft_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
     let mut h = harness("points", Some(&wordcraft_engine::cmd::insert::base64_encode(&png)), None);
     assert_eq!(object_size(h.state()), Some((0.75, 0.75)));
-    h.get_by_role_and_label(Role::SpinButton, "W:").click();
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").click();
     crate::test_harness::frames(&mut h, 2);
-    h.get_by_role_and_label(Role::SpinButton, "W:").type_text("1");
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").type_text("1");
     h.key_press(egui::Key::Enter);
     crate::test_harness::frames(&mut h, 3);
     assert_eq!(object_size(h.state()), Some((1.0, 1.0)), "1 pt typed at the bound");
@@ -1422,7 +1422,7 @@ fn shape_size_rows_spread_over_the_three_row_height() {
     app.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
     let h = tab_harness(app, "Shape Format");
     let field = |name: &str| h.get_by_role_and_label(Role::SpinButton, name).rect();
-    let (width, rotation) = (field("W:"), field("Rotation"));
+    let (width, rotation) = (field("Shape Width"), field("Rotation"));
     // Shape Styles' first and last rows: the body's top and foot.
     let (top, foot) = (named_rect(&h, "Shape Fill").top(), named_rect(&h, "Shape Effects").bottom());
     let (above, between, under) = (width.top() - top, rotation.top() - width.bottom(), foot - rotation.bottom());
@@ -2438,7 +2438,7 @@ fn ribbon_drawing_state(h: &mut Harness) -> ((f32, f32), [Option<wordcraft_doc::
 
 fn assert_ribbon_drawing_size(h: &Harness, (width, height): (f32, f32)) {
     use egui::accesskit::Role;
-    for (field, points) in [("W:", width), ("H:", height)] {
+    for (field, points) in [("Shape Width", width), ("Shape Height", height)] {
         let node = h.get_by_role_and_label(Role::SpinButton, field);
         assert_eq!(node.accesskit_node().numeric_value(), Some(f64::from(points)), "{field}");
     }
@@ -2446,9 +2446,9 @@ fn assert_ribbon_drawing_size(h: &Harness, (width, height): (f32, f32)) {
 
 fn type_ribbon_width(h: &mut Harness) {
     use egui::accesskit::Role;
-    h.get_by_role_and_label(Role::SpinButton, "W:").click();
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").click();
     crate::test_harness::frames(h, 2);
-    h.get_by_role_and_label(Role::SpinButton, "W:").type_text("150 pt");
+    h.get_by_role_and_label(Role::SpinButton, "Shape Width").type_text("150 pt");
     crate::test_harness::frames(h, 2);
     h.key_press(egui::Key::Enter);
     crate::test_harness::frames(h, 3);
@@ -2562,13 +2562,13 @@ fn picture_and_shape_size_fields_show_unit_hints() {
             a.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
         }
         let mut h = tab_harness(a, tab);
-        for side in ["W:", "H:"] {
+        for side in ["Shape Width", "Shape Height"] {
             let desc = h.get_by_role_and_label(Role::SpinButton, side).accesskit_node().description().unwrap_or_default();
             assert_eq!(desc, expected, "{tab} {side} description");
         }
-        h.get_by_role_and_label(Role::SpinButton, "W:").hover();
+        h.get_by_role_and_label(Role::SpinButton, "Shape Width").hover();
         crate::test_harness::frames(&mut h, 40);
-        assert!(h.query_by_label_contains(expected).is_some(), "{tab} W: hover tooltip shows unit hint");
+        assert!(h.query_by_label_contains(expected).is_some(), "{tab} Shape Width hover tooltip shows unit hint");
     }
 }
 

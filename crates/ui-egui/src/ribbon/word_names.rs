@@ -212,11 +212,9 @@ pub(super) fn picture_arrange(ui: &mut egui::Ui) {
 }
 
 pub(super) fn picture_size(ui: &mut egui::Ui) {
-    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-        button(ui, "Shape Height", "picture.size");
-        button(ui, "Shape Width", "picture.size");
-        button(ui, "Size and Position", "view.formatShapePane");
-    });
+    // Height and width are the Size fields. A bare picture.size call keeps the current size, so it
+    // must not be a button of its own.
+    button(ui, "Size and Position", "view.formatShapePane");
 }
 
 fn arrange_names(ui: &mut egui::Ui) {
