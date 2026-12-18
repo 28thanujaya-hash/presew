@@ -231,17 +231,14 @@ pub fn specs() -> Vec<CommandSpec> {
 
 /// Copy the first label's layout onto the other cells of the first table.
 fn update_labels(s: &mut Session, _: &Value) -> CmdResult {
-    let template = s.doc.body.iter().find_map(|b| match b {
-        Block::Table(t) => t.rows.first().and_then(|r| r.cells.first()).cloned(),
-        _ => None,
-    });
+    let template = s.doc.body.iter().find_map(|b| b.as_table().and_then(|t| t.rows.first().and_then(|r| r.cells.first()).cloned()));
     let Some(template) = template else {
         return Err(CmdError::Disabled("the document has no label to copy".into()));
     };
-    let Some(table) = s.doc.body.iter_mut().find_map(|b| match b {
-        Block::Table(t) => Some(t),
-        _ => None,
-    }) else {
+    let Some(block) = s.doc.body.iter_mut().find(|b| b.as_table().is_some()) else {
+        return Err(CmdError::Disabled("the document has no label table".into()));
+    };
+    let Block::Table(table) = std::sync::Arc::make_mut(block) else {
         return Err(CmdError::Disabled("the document has no label table".into()));
     };
     let mut n = 0usize;
