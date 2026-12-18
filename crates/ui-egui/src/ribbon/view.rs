@@ -187,7 +187,9 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .selected(v.full_screen)
             .show(ui);
+        super::word_names::view_window(ui);
     });
+    super::word_names::view_sharepoint(row, app);
     row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()), |ui| {
         Button::command(CommandRef::new("tools.macros"))
             .label(tl!("Macros").to_string())

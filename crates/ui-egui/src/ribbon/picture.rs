@@ -95,6 +95,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .tooltip(tl!("Reset Picture"))
                 .show(ui);
         });
+        super::word_names::picture_adjust(ui);
     });
     row.group(RibbonGroup::new("picture.styles", tl!("Picture Styles"), IconId::new("wordcraft.more").into()), |ui| {
         let styles =
@@ -133,6 +134,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 }
             });
         });
+        super::word_names::picture_styles(ui);
     });
     if !primary_picture {
         // The primary shape has its own Shape Format tab. Only the existing multi-picture
@@ -148,6 +150,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             align_menu(ui);
             group_menu(ui, app);
         });
+        super::word_names::picture_arrange(ui);
     });
     // The launcher opens the Size dialog: scale, Lock aspect ratio, the original size (#2573).
     row.group(RibbonGroup::new("picture.size", tl!("Size"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("picture.size")), |ui| {
@@ -204,6 +207,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
             });
         });
+        super::word_names::picture_size(ui);
     });
 }
 

@@ -131,6 +131,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(crate::tl!("Check for Errors"))
                 .icon(IconId::new("checkErrors"))
                 .show(ui);
+            super::word_names::mailings_preview(ui);
         });
     });
     row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), IconId::new("finish").into()), |ui| {

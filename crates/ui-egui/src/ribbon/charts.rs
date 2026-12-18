@@ -182,6 +182,7 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
             }
         });
+        super::word_names::chart_layouts(ui);
     });
     row.group(RibbonGroup::new("data", tl!("Data").to_string(), IconId::new("chartData").into()), |ui| {
         Button::command(CommandRef::new("chart.editData"))
@@ -189,6 +190,7 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("chartData"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        super::word_names::chart_data(ui);
     });
     row.group(RibbonGroup::new("type", tl!("Type").to_string(), IconId::new("changeChartType").into()), |ui| {
         Button::command(CommandRef::new("chart.type"))

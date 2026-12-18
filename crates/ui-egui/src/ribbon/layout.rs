@@ -218,6 +218,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     });
                 });
             });
+            super::word_names::layout_paragraph(ui);
         },
     );
     row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), IconId::new("wordcraft.more").into()), |ui| {

@@ -97,6 +97,10 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let effects = Button::new(tl!("Shape Effects")).icon(IconId::new("shapeEffects")).tooltip(tl!("Shadow, glow and soft edges"));
             menu_button(ui, effects, tl!("Shape Effects"), Some("shape.effects"), |ui, _| shape_effects_menu(ui, app, glow_size));
         });
+        super::word_names::shape_styles(ui);
+    });
+    row.group(RibbonGroup::new("shape.insert", tl!("Insert Shapes"), IconId::new("wordcraft.more").into()), |ui| {
+        super::word_names::shape_insert(ui);
     });
     alt_text_group(row);
     if wordcraft_engine::cmd::canvas::selected_canvas(&app.session).is_some() {
@@ -143,6 +147,7 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             align_menu(ui);
             group_menu(ui, app);
         });
+        super::word_names::shape_arrange(ui);
     });
     row.group(RibbonGroup::new("shape.size", tl!("Size"), IconId::new("wordcraft.more").into()), |ui| {
         let (w0, h0) = wordcraft_engine::cmd::objects::selected_or_text_box(&app.session)

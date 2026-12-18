@@ -142,6 +142,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
             }
         });
+        super::word_names::insert_illustrations(ui);
     });
     row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {

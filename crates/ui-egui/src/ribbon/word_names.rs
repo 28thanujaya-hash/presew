@@ -1,0 +1,354 @@
+//! Word's own names for commands this ribbon already runs. Each button sits in the tab and group
+//! Word uses. The label is the Word name, so a reader finds the same control Word shows.
+
+use craft::behavior::IconId;
+use craft::keymap::CommandRef;
+use craft::menu::ribbon::{RibbonGroup, RibbonRow};
+use craft::ui::buttons::Button;
+use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use craft::ui::layout_components::Stack;
+use craft::ui::menu::MenuItem;
+use serde_json::json;
+
+use super::common::menu_button;
+use super::WordApp;
+
+fn button(ui: &mut egui::Ui, label: &'static str, id: &'static str) {
+    Button::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+}
+
+fn button_params(ui: &mut egui::Ui, label: &'static str, id: &'static str, params: serde_json::Value) {
+    Button::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
+}
+
+/// Insert › Illustrations: 3D Models and Screenshot.
+pub(super) fn insert_illustrations(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "3D Models", "insert.model3d");
+        button(ui, "Screenshot", "insert.screenshot");
+    });
+}
+
+/// Layout › Paragraph: the indent and spacing controls under Word's names.
+pub(super) fn layout_paragraph(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button_params(ui, "Indent Left", "para.indents", json!({"left": 36.0}));
+        button_params(ui, "Indent Right", "para.indents", json!({"right": 36.0}));
+        button_params(ui, "Spacing Before", "para.spacing", json!({"before": 12.0}));
+        button_params(ui, "Spacing After", "para.spacing", json!({"after": 8.0}));
+    });
+}
+
+/// References › Citations & Bibliography and Footnotes.
+pub(super) fn references_citations(ui: &mut egui::Ui) {
+    let face = Button::new(tl!("Style").to_string());
+    menu_button(ui, face, tl!("Style").to_string(), Some("references.citationStyle"), |ui, _| {
+        for style in ["APA", "MLA", "Chicago"] {
+            MenuItem::command(CommandRef::with_params("references.citationStyle", json!({"style": style})))
+                .label(tl!(style).to_string())
+                .show(ui);
+        }
+    });
+}
+
+pub(super) fn references_footnotes(ui: &mut egui::Ui) {
+    button(ui, "Footnote and Endnote Dialog...", "references.noteOptions");
+}
+
+/// Mailings › Preview Results: Word's record buttons.
+pub(super) fn mailings_preview(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "First", "mailings.first");
+        button(ui, "Previous", "mailings.previous");
+        button(ui, "Next", "mailings.next");
+        button(ui, "Last", "mailings.last");
+    });
+}
+
+/// Review › Protect and Tracking.
+pub(super) fn review_protect(ui: &mut egui::Ui) {
+    button(ui, "Protect", "review.restrict");
+}
+
+pub(super) fn review_tracking(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "Show Markup", "review.showMarkup");
+        button(ui, "Filter All Markup", "review.showMarkup");
+        button(ui, "Change Tracking Options...", "review.trackingOptions");
+        button(ui, "Tracking", "review.trackingOptions");
+        let face = Button::new(tl!("Display for Review").to_string());
+        menu_button(ui, face, tl!("Display for Review").to_string(), Some("review.markup"), |ui, _| {
+            MenuItem::command(CommandRef::with_params("review.markup", json!({"value": "all"})))
+                .label(tl!("All Markup").to_string())
+                .show(ui);
+            MenuItem::command(CommandRef::with_params("review.markup", json!({"value": "noMarkup"})))
+                .label(tl!("No Markup").to_string())
+                .show(ui);
+        });
+    });
+}
+
+/// View › Window and Zoom names Word uses, plus Properties (View › SharePoint in the catalog).
+pub(super) fn view_window(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "New Window", "view.newWindow");
+        button(ui, "Arrange All", "view.arrangeAll");
+        button(ui, "Switch Windows", "view.switchWindows");
+    });
+}
+
+pub(super) fn view_sharepoint(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
+    row.group(RibbonGroup::new("view.sharepoint", tl!("SharePoint").to_string(), IconId::new("properties").into()), |ui| {
+        button(ui, "Properties", "file.properties");
+    });
+}
+
+/// Table Layout › Rows & Columns and Cell Size.
+pub(super) fn table_rows(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "Insert Row Above", "table.insertRowAbove");
+        button(ui, "Insert Row Below", "table.insertRowBelow");
+        button(ui, "Insert Column Left", "table.insertColumnLeft");
+        button(ui, "Insert Column Right", "table.insertColumnRight");
+    });
+}
+
+pub(super) fn table_cell_size(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button_params(ui, "Table Row Height", "table.rowHeight", json!({"height": 20.0, "rule": "atLeast"}));
+        button_params(ui, "Table Column Width", "table.columnWidth", json!({"width": 72.0}));
+    });
+}
+
+/// Table Design › Borders: the four pen controls from the waiting border work, on `table.borders`.
+pub(super) fn table_border_pen(ui: &mut egui::Ui) {
+    let styles = [
+        ("Single", "single"),
+        ("Double", "double"),
+        ("Dotted", "dotted"),
+        ("Dashed", "dashed"),
+        ("Thick", "thick"),
+        ("Triple", "triple"),
+        ("Wave", "wave"),
+    ];
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        for label in ["Border Styles", "Pen Style"] {
+            let face = Button::new(tl!(label).to_string()).icon(IconId::new("borders"));
+            menu_button(ui, face, tl!(label).to_string(), Some("table.borders"), |ui, _| {
+                for (name, style) in styles {
+                    MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": "all", "style": style})))
+                        .label(tl!(name).to_string())
+                        .show(ui);
+                }
+            });
+        }
+        let face = Button::new(tl!("Pen Weight").to_string()).icon(IconId::new("borders"));
+        menu_button(ui, face, tl!("Pen Weight").to_string(), Some("table.borders"), |ui, _| {
+            for (name, width) in [("½ pt", 0.5), ("1 pt", 1.0), ("1½ pt", 1.5), ("2¼ pt", 2.25), ("3 pt", 3.0)] {
+                MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": "all", "width": width})))
+                    .label(tl!(name).to_string())
+                    .show(ui);
+            }
+        });
+        let face = Button::new(tl!("Pen Color").to_string()).icon(IconId::new("pen"));
+        menu_button(ui, face, tl!("Pen Color").to_string(), Some("table.borders"), |ui, _| {
+            for (name, color) in [("Black", "000000"), ("Blue", "2E75B6"), ("Red", "C00000"), ("Green", "548235")] {
+                MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": "all", "color": color})))
+                    .label(tl!(name).to_string())
+                    .show(ui);
+            }
+        });
+    });
+}
+
+/// Picture Format › Adjust, Picture Styles, Arrange and Size.
+pub(super) fn picture_adjust(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "Remove Background", "picture.removeBackground");
+        button_params(ui, "Artistic Effects", "picture.effects", json!({"effect": "blur"}));
+        button(ui, "Compress Pictures...", "picture.compress");
+        button(ui, "Change Picture", "picture.change");
+        button(ui, "Reset Picture", "picture.reset");
+    });
+}
+
+pub(super) fn picture_styles(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button_params(ui, "PictureStylesGallery", "picture.style", json!({"style": "simpleFrame"}));
+        button(ui, "Picture Border", "picture.border");
+        button(ui, "Picture...", "view.formatShapePane");
+    });
+}
+
+pub(super) fn picture_arrange(ui: &mut egui::Ui) {
+    arrange_names(ui);
+}
+
+pub(super) fn picture_size(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "Shape Height", "picture.size");
+        button(ui, "Shape Width", "picture.size");
+    });
+}
+
+fn arrange_names(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button(ui, "Bring Forward", "arrange.bringForward");
+        button(ui, "Send Backward", "arrange.sendBackward");
+        button(ui, "Selection Pane...", "arrange.selectionPane");
+    });
+}
+
+/// Shape Format groups for the Word names that are not already on a button there.
+pub(super) fn shape_styles(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        button_params(ui, "Quick Styles", "wordArt.style", json!({"style": "solid"}));
+        button(ui, "Format Object...", "view.formatShapePane");
+    });
+}
+
+pub(super) fn shape_insert(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        let face = Button::new(tl!("ShapesInsertGallery").to_string()).icon(IconId::new("shapes"));
+        menu_button(ui, face, tl!("ShapesInsertGallery").to_string(), Some("insert.shape"), |ui, _| {
+            for (name, kind) in [("Rectangle", "rectangle"), ("Oval", "ellipse"), ("Triangle", "triangle")] {
+                MenuItem::command(CommandRef::with_params("insert.shape", json!({"kind": kind})))
+                    .label(tl!(name).to_string())
+                    .show(ui);
+            }
+        });
+        button(ui, "Draw Text Box", "insert.textBox");
+    });
+}
+
+pub(super) fn shape_arrange(ui: &mut egui::Ui) {
+    arrange_names(ui);
+}
+
+/// Chart Design › Chart Layouts and Data.
+pub(super) fn chart_layouts(ui: &mut egui::Ui) {
+    let face = Button::new(tl!("Add Chart Element").to_string()).icon(IconId::new("chartTitle"));
+    menu_button(ui, face, tl!("Add Chart Element").to_string(), Some("chart.title"), |ui, _| {
+        MenuItem::command(CommandRef::with_params("chart.title", json!({"text": "Chart Title"})))
+            .label(tl!("Chart Title").to_string())
+            .show(ui);
+        MenuItem::command(CommandRef::with_params("chart.legend", json!({"pos": "right"})))
+            .label(tl!("Legend").to_string())
+            .show(ui);
+        MenuItem::command(CommandRef::with_params("chart.dataLabels", json!({"on": true})))
+            .label(tl!("Data Labels").to_string())
+            .show(ui);
+    });
+}
+
+pub(super) fn chart_data(ui: &mut egui::Ui) {
+    button(ui, "Select Data...", "chart.editData");
+}
+
+/// Equation › Tools, Conversions and Structures under Word's names.
+pub(crate) fn equation_tools(ui: &mut egui::Ui) {
+    button(ui, "Ink Equation", "insert.inkEquation");
+}
+
+pub(crate) fn equation_text(ui: &mut egui::Ui) {
+    button(ui, "Text", "equation.normalText");
+}
+
+pub(crate) fn equation_structures(ui: &mut egui::Ui) {
+    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        for (label, latex) in [
+            ("Fraction", r"\frac{a}{b}"),
+            ("Script", "a^b"),
+            ("Radical", r"\sqrt{a}"),
+            ("Integral", r"\int a"),
+            ("Large Operator", r"\sum a"),
+            ("Bracket", "(a)"),
+            ("Function", r"\sin a"),
+            ("Accent", r"\hat{a}"),
+            ("Limit and Log", r"\lim a"),
+            ("Operator", "+"),
+            ("Matrix", r"\matrix{a&b\\c&d}"),
+        ] {
+            button_params(ui, label, "equation.insertStructure", json!({"latex": latex}));
+        }
+    });
+}
+
+/// The Format tab Word shows for a chart: shape, text and arrange commands already in the program.
+pub(super) fn chart_format(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
+    row.group(RibbonGroup::new("format.insertShapes", tl!("Insert Shapes").to_string(), IconId::new("shapes").into()), |ui| {
+        shape_insert(ui);
+    });
+    row.group(RibbonGroup::new("format.shapeStyles", tl!("Shape Styles").to_string(), IconId::new("shapeEffects").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button_params(ui, "Shape Fill", "shape.fill", json!({"color": "5B9BD5"}));
+            button_params(ui, "Shape Outline", "shape.outline", json!({"color": "000000", "width": 1.0}));
+            button(ui, "Shape Effects", "shape.effects");
+        });
+    });
+    row.group(RibbonGroup::new("format.wordart", tl!("WordArt Styles").to_string(), IconId::new("wordArt").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button_params(ui, "Text Fill", "wordArt.textFill", json!({"fill": "000000"}));
+            button_params(ui, "Text Outline", "wordArt.textOutline", json!({"outline": "000000"}));
+        });
+    });
+    row.group(RibbonGroup::new("format.arrange", tl!("Arrange").to_string(), IconId::new("position").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button(ui, "Position", "arrange.position");
+            button_params(ui, "Wrap Text", "arrange.wrap", json!({"wrap": "square"}));
+            button(ui, "Bring Forward", "arrange.bringForward");
+            button(ui, "Send Backward", "arrange.sendBackward");
+            button_params(ui, "Align", "arrange.align", json!({"value": "left"}));
+            button(ui, "Group", "arrange.group");
+            button_params(ui, "Rotate", "arrange.rotate", json!({"direction": "right"}));
+            button(ui, "Selection Pane...", "arrange.selectionPane");
+        });
+    });
+    row.group(RibbonGroup::new("format.alt", tl!("Accessibility").to_string(), IconId::new("accessibility").into()), |ui| {
+        button(ui, "Alt Text", "view.altTextPane");
+    });
+}
+
+/// Header & Footer tab, in Word's groups, using the header commands already in the program.
+pub(super) fn header_footer(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
+    row.group(RibbonGroup::new("hf.header", tl!("Header & Footer").to_string(), IconId::new("header").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button(ui, "Header", "insert.header");
+            button(ui, "Footer", "insert.footer");
+            button(ui, "Page Number", "insert.pageNumber");
+        });
+    });
+    row.group(RibbonGroup::new("hf.insert", tl!("Insert").to_string(), IconId::new("quickParts").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button(ui, "Date & Time...", "insert.dateTime");
+            button_params(ui, "Document Info", "insert.docProperty", json!({"name": "Title"}));
+            button(ui, "Quick Parts", "insert.quickParts");
+            button(ui, "Pictures...", "insert.picture");
+            button(ui, "Online Pictures...", "insert.onlinePicture");
+        });
+    });
+    row.group(RibbonGroup::new("hf.nav", tl!("Navigation").to_string(), IconId::new("header").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button(ui, "Go to Header", "insert.editHeader");
+            button(ui, "Go to Footer", "insert.editFooter");
+            button(ui, "Previous", "hf.previous");
+            button(ui, "Next", "hf.next");
+            button(ui, "Link to Previous", "layout.linkToPrevious");
+        });
+    });
+    row.group(RibbonGroup::new("hf.options", tl!("Options").to_string(), IconId::new("header").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button(ui, "Different First Page", "layout.differentFirstPage");
+            button(ui, "Different Odd & Even Pages", "layout.differentOddEven");
+        });
+    });
+    row.group(RibbonGroup::new("hf.position", tl!("Position").to_string(), IconId::new("header").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            button_params(ui, "Header Position from Top", "hf.position", json!({"header": 36.0}));
+            button_params(ui, "Footer Position from Bottom", "hf.position", json!({"footer": 36.0}));
+        });
+    });
+    row.group(RibbonGroup::new("hf.close", tl!("Close").to_string(), IconId::new("close").into()), |ui| {
+        button(ui, "Close Header and Footer", "insert.closeHeader");
+    });
+}

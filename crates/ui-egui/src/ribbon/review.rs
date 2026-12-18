@@ -117,6 +117,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .icon(IconId::new("reviewingPane"))
                     .show(ui);
             });
+            super::word_names::review_tracking(ui);
         },
     );
     row.group(RibbonGroup::new("review.changes", tl!("Changes").to_string(), IconId::new("accept").into()), |ui| {
@@ -185,6 +186,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("restrict"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        super::word_names::review_protect(ui);
     });
     row.group(RibbonGroup::new("review.ink", tl!("Ink").to_string(), IconId::new("hideInk").into()), |ui| {
         ToggleButton::command(CommandRef::new("review.hideInk"))

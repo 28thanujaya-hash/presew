@@ -71,6 +71,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ] {
                 Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
             }
+            super::word_names::references_footnotes(ui);
         });
     });
     row.group(RibbonGroup::new("Research", crate::tl!("Research"), IconId::new("researcher").into()), |ui| {
@@ -128,6 +129,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(crate::tl!("Bibliography"))
                 .icon(IconId::new("bibliography"))
                 .show(ui);
+            super::word_names::references_citations(ui);
         });
     });
     row.group(RibbonGroup::new("Captions", crate::tl!("Captions"), IconId::new("caption").into()), |ui| {

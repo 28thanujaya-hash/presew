@@ -33,6 +33,7 @@ mod table;
 mod tabs;
 mod underline;
 mod view;
+pub(crate) mod word_names;
 
 pub(crate) use arrange::wrap_text_items;
 use charts::{chart_design, smart_art_design};
@@ -246,6 +247,8 @@ fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
         "SmartArt Design" => smart_art_design(row, app),
         "Outlining" => outlining(row, app),
         "Chart Design" => chart_design(row, app),
+        "Format" => word_names::chart_format(row, app),
+        "Header & Footer" => word_names::header_footer(row, app),
         _ => home(row, app),
     }
 }

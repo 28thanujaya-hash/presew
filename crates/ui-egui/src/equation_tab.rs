@@ -335,6 +335,8 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
             });
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+                crate::ribbon::word_names::equation_tools(ui);
+                crate::ribbon::word_names::equation_text(ui);
                 ToggleButton::command(CommandRef::new("equation.normalText"))
                     .label(tl!("Normal Text").to_string())
                     .icon(crate::icons::spec("case"))
@@ -350,6 +352,7 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let id = g.id;
             math_menu_button(ui, button_picture(id), g.label, |ui, cx| structure_menu(ui, cx, app, id));
         }
+        crate::ribbon::word_names::equation_structures(ui);
     });
     row.group(RibbonGroup::new("equationOptions", tl!("Equation Options").to_string(), crate::icons::spec("equation")), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {

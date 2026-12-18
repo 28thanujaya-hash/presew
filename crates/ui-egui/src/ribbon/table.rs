@@ -111,6 +111,7 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("borderPainter"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        super::word_names::table_border_pen(ui);
     });
 }
 
@@ -286,6 +287,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .icon(IconId::new("insertRight"))
                 .show(ui);
         });
+        super::word_names::table_rows(ui);
     });
     row.group(RibbonGroup::new("merge", tl!("Merge").to_string(), IconId::new("merge").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -312,6 +314,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .icon(IconId::new("distributeCols"))
                 .show(ui);
         });
+        super::word_names::table_cell_size(ui);
     });
     row.group(RibbonGroup::new("alignment", tl!("Alignment").to_string(), IconId::new("cellAlign").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
