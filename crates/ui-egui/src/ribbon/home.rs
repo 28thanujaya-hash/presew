@@ -646,6 +646,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .label(tl!("Dictate").to_string())
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        Button::command(CommandRef::new("tools.templates")).label(tl!("Add-ins").to_string()).show(ui);
     });
     row.group(ribbon_group("editor", "Editor", "editor", None), |ui| {
         Button::command(CommandRef::new("review.spelling"))

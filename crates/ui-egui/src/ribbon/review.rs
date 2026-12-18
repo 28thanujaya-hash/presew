@@ -231,10 +231,19 @@ pub(super) fn developer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// The Help tab.
 pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
     row.group(RibbonGroup::new("help.help", tl!("Help").to_string(), crate::icons::spec("help")), |ui| {
-        Button::command(CommandRef::with_params("ui.dialog", json!({"name": "about"})))
+        Button::command(CommandRef::new("tools.search"))
             .label(tl!("Help").to_string())
             .icon(crate::icons::spec("help"))
             .arrangement(Arrangement::Stacked)
+            .show(ui);
+        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "support"})))
+            .label(tl!("Contact Support...").to_string())
+            .show(ui);
+        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "feedback"}))).label(tl!("Feedback").to_string()).show(ui);
+        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "training"}))).label(tl!("Show Training").to_string()).show(ui);
+        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "whatsNew"}))).label(tl!("What's New").to_string()).show(ui);
+        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "mobile"})))
+            .label(tl!("Get Word Mobile App").to_string())
             .show(ui);
         Button::command(CommandRef::new("ui.checkForUpdates"))
             .label(tl!("Check for\nUpdates…").to_string())

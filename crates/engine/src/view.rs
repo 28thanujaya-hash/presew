@@ -104,6 +104,10 @@ pub struct ViewState {
     /// carries it to the window.
     #[serde(default)]
     pub full_screen: bool,
+    /// Header & Footer › Show Document Text: the body stays visible while a header is open.
+    /// A view flag, not document content.
+    #[serde(default = "on")]
+    pub show_document_text: bool,
 }
 
 /// Where the Styles pane sits (`view.stylesPaneDock`, #1756).
@@ -216,6 +220,7 @@ impl Default for ViewState {
             outline: Default::default(),
             design_mode: false,
             full_screen: false,
+            show_document_text: true,
         }
     }
 }

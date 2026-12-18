@@ -159,6 +159,63 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params("{} (back to the default colours; the items and layout stay)")
         .when(has_smart_art),
+        CommandSpec::new("smartArt.addBullet", "Add Bullet", "SmartArt Design › Create Graphic", |s, v| {
+            let after = match index(v, "after")? {
+                Some(i) => Some(i),
+                None => index(v, "index")?,
+            };
+            edit(s, move |g| {
+                if g.items.len() >= MAX_ITEMS {
+                    return Err(CmdError::Failed(format!("a diagram holds at most {MAX_ITEMS} items")));
+                }
+                if g.items.is_empty() {
+                    g.items.push(SmartArtItem::new(String::new(), 0));
+                    return Ok(());
+                }
+                let last = g.items.len() - 1;
+                let at = after.unwrap_or(last).min(last);
+                let level = g.items[at].level.saturating_add(1).min(MAX_LEVEL);
+                let end = g.descendants(at).end;
+                g.items.insert(end, SmartArtItem::new(String::new(), level));
+                Ok(())
+            })
+        })
+        .params(r#"{"after"?: item index, "index"?: item index (default: the last)}"#)
+        .when(has_smart_art),
+        CommandSpec::new("smartArt.move", "Move Item", "SmartArt Design › Create Graphic", |s, v| {
+            let delta: isize = if p::str(v, "move").unwrap_or("after") == "before" { -1 } else { 1 };
+            let want = index(v, "index")?;
+            edit(s, move |g| {
+                if g.items.is_empty() {
+                    return Err(CmdError::Disabled("the diagram has no items".into()));
+                }
+                let i = want.unwrap_or(g.items.len() - 1).min(g.items.len() - 1);
+                let j = i as isize + delta;
+                if j < 0 || (j as usize) >= g.items.len() {
+                    return Err(CmdError::Disabled("the item is already at that end".into()));
+                }
+                g.items.swap(i, j as usize);
+                Ok(())
+            })
+        })
+        .params(r#"{"move"?: "before|after", "index"?: item index (default: the last)}"#)
+        .when(has_smart_art),
+        CommandSpec::new("smartArt.rightToLeft", "Right to Left", "SmartArt Design › Create Graphic", |s, _| {
+            edit(s, |g| {
+                let mut blocks: Vec<Vec<SmartArtItem>> = Vec::new();
+                for item in std::mem::take(&mut g.items) {
+                    if blocks.is_empty() || item.level == 0 {
+                        blocks.push(vec![item]);
+                    } else if let Some(last) = blocks.last_mut() {
+                        last.push(item);
+                    }
+                }
+                blocks.reverse();
+                g.items = blocks.into_iter().flatten().collect();
+                Ok(())
+            })
+        })
+        .when(has_smart_art),
     ]
 }
 

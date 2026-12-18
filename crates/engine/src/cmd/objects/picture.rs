@@ -765,8 +765,86 @@ fn artistic_effect(img: image::DynamicImage, effect: &str) -> image::DynamicImag
                 image::imageops::FilterType::Nearest,
             )
         }
+        "shadow" => picture_shadow(img),
+        "reflection" => picture_reflection(img),
+        "glow" => {
+            let mut halo = img.brighten(40).blur(6.0);
+            image::imageops::overlay(&mut halo, &img, 0, 0);
+            halo
+        }
+        "softEdges" => picture_soft_edges(img),
+        "bevel" => picture_bevel(img),
         _ => img,
     }
+}
+
+fn picture_shadow(img: image::DynamicImage) -> image::DynamicImage {
+    let rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    let mut out = image::RgbaImage::from_pixel(w, h, image::Rgba([0, 0, 0, 0]));
+    for y in 0..h {
+        for x in 0..w {
+            let p = rgba.get_pixel(x, y);
+            if p[3] == 0 {
+                continue;
+            }
+            let (sx, sy) = (x.saturating_add(6), y.saturating_add(6));
+            if sx < w && sy < h {
+                out.put_pixel(sx, sy, image::Rgba([0, 0, 0, 90]));
+            }
+        }
+    }
+    image::imageops::overlay(&mut out, &rgba, 0, 0);
+    image::DynamicImage::ImageRgba8(out)
+}
+
+fn picture_reflection(img: image::DynamicImage) -> image::DynamicImage {
+    let rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    let extra = (h / 3).max(1);
+    let mut out = image::RgbaImage::from_pixel(w, h.saturating_add(extra), image::Rgba([0, 0, 0, 0]));
+    image::imageops::overlay(&mut out, &rgba, 0, 0);
+    for y in 0..extra {
+        let src_y = h.saturating_sub(1).saturating_sub(y);
+        for x in 0..w {
+            let mut p = *rgba.get_pixel(x, src_y);
+            let fade = 1.0 - y as f32 / extra as f32;
+            p[3] = (p[3] as f32 * fade * 0.45) as u8;
+            out.put_pixel(x, h + y, p);
+        }
+    }
+    image::DynamicImage::ImageRgba8(out)
+}
+
+fn picture_soft_edges(img: image::DynamicImage) -> image::DynamicImage {
+    let mut rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    let band = 8u32;
+    for y in 0..h {
+        for x in 0..w {
+            let edge = x.min(y).min(w.saturating_sub(1).saturating_sub(x)).min(h.saturating_sub(1).saturating_sub(y));
+            if edge < band {
+                let p = rgba.get_pixel_mut(x, y);
+                p[3] = (p[3] as u32 * edge / band) as u8;
+            }
+        }
+    }
+    image::DynamicImage::ImageRgba8(rgba)
+}
+
+fn picture_bevel(img: image::DynamicImage) -> image::DynamicImage {
+    let mut rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    for y in 0..h {
+        for x in 0..w {
+            let p = rgba.get_pixel_mut(x, y);
+            let light = (x as u64 + y as u64) * 2 < (w as u64 + h as u64);
+            for c in p.0.iter_mut().take(3) {
+                *c = if light { c.saturating_add(28) } else { c.saturating_sub(28) };
+            }
+        }
+    }
+    image::DynamicImage::ImageRgba8(rgba)
 }
 
 pub(super) fn reset(s: &mut Session, _: &Value) -> CmdResult {

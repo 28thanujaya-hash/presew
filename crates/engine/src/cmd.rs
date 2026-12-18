@@ -19,6 +19,7 @@ pub mod find_pattern;
 pub mod fmt_revisions;
 pub mod font;
 pub mod format;
+pub mod gap;
 pub mod index;
 pub mod ink_shape;
 pub mod insert;
@@ -111,6 +112,7 @@ pub fn registry() -> Registry {
     v.extend(protect::specs());
     v.extend(speech::specs());
     v.extend(controls::specs());
+    v.extend(gap::specs());
     Registry::new(v)
 }
 

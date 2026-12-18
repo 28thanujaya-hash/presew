@@ -126,7 +126,13 @@ pub fn specs() -> Vec<CommandSpec> {
                 relook(s, move |l, _| l.effect = (e != "none").then_some(e))
             })
         })
-        .params(r#"{"effect": "blur|sharpen|invert|posterize|pixelate|none"} (replaces the picture's effect)"#)
+        .params(r#"{"effect": "blur|sharpen|invert|posterize|pixelate|shadow|reflection|glow|softEdges|bevel|none"} (replaces the picture's effect)"#)
+        .when(has_any_picture),
+        CommandSpec::new("picture.layout", "Picture Layout", "Picture Format › Picture Styles", |s, v| {
+            let layout = p::str(v, "layout").unwrap_or("basicList");
+            s.run("insert.smartArt", &json!({"layout": layout, "items": ["Picture"]}))
+        })
+        .params(r#"{"layout"?: "basicList|process|cycle|hierarchy|pyramid|radial|matrix|venn"} (replaces the selected picture with a SmartArt graphic)"#)
         .when(has_any_picture),
         CommandSpec::new("picture.transparency", "Transparency", "Picture Format › Adjust", |s, v| {
             each_picture(s, |s| {
@@ -502,6 +508,29 @@ pub fn specs() -> Vec<CommandSpec> {
                 r#"{"shadow"?: preset|{"preset"?, "color"?: "RRGGBB", "transparency"?: %, "blur"?: pt, "distance"?: pt, "angle"?: deg}|null, "glow"?: pt|{"color"?: "RRGGBB", "size"?: pt, "transparency"?: %}|null, "softEdge"?: pt|null}  (shadow presets: offsetBottomRight, offsetBottom, offsetBottomLeft, offsetRight, offsetCenter, offsetLeft, offsetTopRight, offsetTop, offsetTopLeft; an omitted key is left as it is; applies to every shape in the selection)"#,
             )
             .when(has_any_shape),
+        CommandSpec::new("shape.style", "Shape Style", "Shape Format › Shape Styles", |s, v| {
+            let style = p::str(v, "style").unwrap_or("subtle");
+            let (fill, line, shadow) = match style {
+                "moderate" => ("5B9BD5", "2F5496", None),
+                "intense" => ("C65911", "843C0B", Some("offsetBottomRight")),
+                "subtle" => ("FFFFFF", "5B9BD5", None),
+                other => return Err(CmdError::Params(format!("unknown style `{other}` (subtle|moderate|intense)"))),
+            };
+            s.run("shape.fill", &json!({"color": fill}))?;
+            s.run("shape.outline", &json!({"color": line, "width": 1.5}))?;
+            if let Some(preset) = shadow {
+                let _ = s.run("shape.effects", &json!({"shadow": preset}));
+            }
+            Ok(json!({"style": style}))
+        })
+        .params(r#"{"style"?: "subtle|moderate|intense"}"#)
+        .when(has_shape_or_canvas),
+        CommandSpec::new("shape.editPoints", "Edit Points", "Shape Format › Insert Shapes", |s, _| {
+            s.status = "Edit Points is not available for this shape.".into();
+            Ok(json!({"points": false}))
+        })
+        .pure()
+        .when(has_shape),
         CommandSpec::new("shape.change", "Change Shape", "Shape Format › Insert Shapes", |s, v| {
             let kind: wordcraft_doc::para::ShapeKind = serde_json::from_value(v.get("kind").cloned().unwrap_or(json!("rectangle"))).map_err(|e| CmdError::Params(e.to_string()))?;
             with_obj(s, |o| {

@@ -225,7 +225,39 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("mailings.labels", "Labels", "Mailings › Create", labels).params(
             r#"{"text"?: string, "product"?: "letter-3x10|letter-2x10|letter-2x7|letter-2x5|letter-4x20|a4-3x7|a4-2x7|a4-3x8|a4-2x4", "rows"?: n, "cols"?: n, "fromRecipients"?: bool (one label per selected recipient, continuing across sheets), "single"?: {"row": n, "col": n}}"#,
         ),
+        CommandSpec::new("mailings.updateLabels", "Update Labels", "Mailings › Write & Insert Fields", update_labels),
     ]
+}
+
+/// Copy the first label's layout onto the other cells of the first table.
+fn update_labels(s: &mut Session, _: &Value) -> CmdResult {
+    let template = s.doc.body.iter().find_map(|b| match b {
+        Block::Table(t) => t.rows.first().and_then(|r| r.cells.first()).cloned(),
+        _ => None,
+    });
+    let Some(template) = template else {
+        return Err(CmdError::Disabled("the document has no label to copy".into()));
+    };
+    let Some(table) = s.doc.body.iter_mut().find_map(|b| match b {
+        Block::Table(t) => Some(t),
+        _ => None,
+    }) else {
+        return Err(CmdError::Disabled("the document has no label table".into()));
+    };
+    let mut n = 0usize;
+    for row in &mut table.rows {
+        for cell in &mut row.cells {
+            if n > 0 {
+                cell.props = template.props.clone();
+                cell.blocks = template.blocks.clone();
+            }
+            n += 1;
+        }
+    }
+    if n < 2 {
+        return Err(CmdError::Disabled("the label table has only one label".into()));
+    }
+    Ok(json!({"labels": n}))
 }
 
 fn insert_field(s: &mut Session, instr: &str, placeholder: &str) -> CmdResult {

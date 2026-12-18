@@ -170,6 +170,24 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .when(windows_available)
         .pure(),
+        CommandSpec::new("view.resetWindow", "Reset Window Position", "View › Window", |s, _| {
+            s.ui_requests.push(json!({"windows": "reset"}));
+            Ok(json!({"windows": 1}))
+        })
+        .when(windows_available)
+        .pure(),
+        CommandSpec::new("view.showDocumentText", "Show Document Text", "Header & Footer › Options", |s, v| {
+            let r = toggle(s, v, |x| &mut x.show_document_text)?;
+            let on = r.get("value").and_then(Value::as_bool).unwrap_or(true);
+            s.status = if on {
+                "Document text is shown behind the header.".into()
+            } else {
+                "Document text is hidden while the header is open.".into()
+            };
+            Ok(r)
+        })
+        .params(r#"{"value"?: bool}"#)
+        .pure(),
         CommandSpec::new("view.sideBySide", "View Side by Side", "View › Window", side_by_side)
             .params(r#"{"value"?: bool, "window"?: id of the other window (optional when one other window is open)}"#)
             .when(|s| match windows_available(s) {

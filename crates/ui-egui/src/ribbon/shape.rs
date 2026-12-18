@@ -159,8 +159,8 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             if at == 0 {
                 // A row of its own, so the two fields keep the usual gap between them.
                 Row::new().show(ui, |ui, _| {
-                    size_field(ui, app, "W:", "width", w0, false, 1.0..=4000.0);
-                    size_field(ui, app, "H:", "height", h0, false, 1.0..=4000.0);
+                    size_field(ui, app, "Shape Width", "width", w0, false, 1.0..=4000.0);
+                    size_field(ui, app, "Shape Height", "height", h0, false, 1.0..=4000.0);
                 });
             } else {
                 rotation_field(ui, app);

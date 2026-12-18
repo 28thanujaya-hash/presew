@@ -69,6 +69,18 @@ pub fn specs() -> Vec<CommandSpec> {
             .when(near_equation)
             .params(r#"{"jc": "centerGroup|center|left|right"}"#),
         CommandSpec::new("equation.number", "Equation Number", "Equation", number).when(near_equation).params(r#"{"value"?: bool}"#),
+        CommandSpec::new("equation.options", "Equation Options", "Equation › Tools", |s, v| {
+            let mut math = s.doc.settings.math.clone().unwrap_or_default();
+            if let Some(n) = p::f32(v, "wrapIndent") {
+                math.wrap_indent = n.clamp(0.0, 720.0);
+            }
+            if let Some(b) = p::bool(v, "wrapRight") {
+                math.wrap_right = b;
+            }
+            s.doc.settings.math = Some(math.clone());
+            Ok(json!({"wrapIndent": math.wrap_indent, "wrapRight": math.wrap_right}))
+        })
+        .params(r#"{"wrapIndent"?: pt, "wrapRight"?: bool}"#),
         CommandSpec::new("equation.set", "Set Equation", "Equation", set).when(near_equation).params(r#"{"linear"?: string, "latex"?: string}"#),
         CommandSpec::new("equation.get", "Equation Info", "Equation", get).pure().when(near_equation),
         CommandSpec::new("equation.gallery", "Equation Gallery", "Equation › Structures", gallery).pure(),

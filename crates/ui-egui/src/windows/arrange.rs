@@ -139,6 +139,13 @@ pub(crate) fn request(app: &mut WordApp, req: &Value) {
                 place(app, k, r);
             }
         }
+        "reset" => {
+            let Some(area) = monitor_of(app, key) else { return };
+            let w = (area.width() * 0.75).clamp(640.0, area.width());
+            let h = (area.height() * 0.75).clamp(480.0, area.height());
+            let r = Rect::from_min_size(pos2(area.left() + (area.width() - w) / 2.0, area.top() + (area.height() - h) / 2.0), vec2(w, h));
+            place(app, key, r);
+        }
         _ => {}
     }
     if let Some(ctx) = app.ctx.as_ref() {

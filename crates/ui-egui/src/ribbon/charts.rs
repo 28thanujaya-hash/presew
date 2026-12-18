@@ -15,14 +15,14 @@ use super::{WordApp, json};
 
 /// Chart Design and SmartArt Design › Size: the selected graphic's height and width in points. A
 /// size outside the range is shown as it is and writes nothing.
-fn graphic_size(row: &mut RibbonRow<'_>, app: &mut WordApp) {
+pub(super) fn graphic_size(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("size", tl!("Size").to_string(), IconId::new("size").into()), |ui| {
         let (w0, h0) = wordcraft_engine::cmd::objects::selected(&app.session)
             .and_then(|(at, object)| object.frame().map(|frame| drawn_frame_size(&mut app.session, &at, frame)))
             .unwrap_or_default();
         // Two rows of fields spread over the ribbon's height, as Home's Font and Paragraph (`two_rows`).
         two_rows(ui, |ui, at| {
-            let (label, key, v0) = if at == 0 { ("H:", "height", h0) } else { ("W:", "width", w0) };
+            let (label, key, v0) = if at == 0 { ("Shape Height", "height", h0) } else { ("Shape Width", "width", w0) };
             size_field(ui, app, label, key, v0, false, 36.0..=2000.0);
         });
     });
@@ -49,7 +49,30 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(tl!("Promote").to_string())
                 .icon(IconId::new("promote"))
                 .show(ui);
-            Button::command(CommandRef::with_params("smartArt.demote", idx)).label(tl!("Demote").to_string()).icon(IconId::new("demote")).show(ui);
+            Button::command(CommandRef::with_params("smartArt.demote", idx.clone())).label(tl!("Demote").to_string()).icon(IconId::new("demote")).show(ui);
+            Button::command(CommandRef::with_params("smartArt.addBullet", idx.clone())).label(tl!("Add Bullet").to_string()).show(ui);
+            Button::command(CommandRef::with_params("smartArt.move", {
+                let mut p = idx.clone();
+                if let Some(o) = p.as_object_mut() {
+                    o.insert("move".into(), json!("before"));
+                }
+                p
+            }))
+            .label(tl!("Move Before").to_string())
+            .show(ui);
+            Button::command(CommandRef::with_params("smartArt.move", {
+                let mut p = idx.clone();
+                if let Some(o) = p.as_object_mut() {
+                    o.insert("move".into(), json!("after"));
+                }
+                p
+            }))
+            .label(tl!("Move After").to_string())
+            .show(ui);
+            Button::command(CommandRef::new("smartArt.rightToLeft")).label(tl!("Right to Left").to_string()).show(ui);
+            Button::command(CommandRef::with_params("smartArt.colors", json!({"variant": "colorful"})))
+                .label(tl!("SmartArtStylesGallery").to_string())
+                .show(ui);
             ToggleButton::command(CommandRef::new("smartArt.textPane"))
                 .label(tl!("Text Pane").to_string())
                 .icon(IconId::new("textPane"))
