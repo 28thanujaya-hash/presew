@@ -114,9 +114,76 @@ pub(super) fn header_footer(s: &mut Session, v: &Value, header: bool) -> CmdResu
             }
         }
         s.doc.set_story(StoryRef::Part(id), vec![para_block(para)])?;
+    } else if part_empty(s, id) {
+        // A bare Header or Footer button. An empty story only moved the caret, so the page
+        // looked the same. Write the blank header, or a page number in the footer.
+        let preset = if header { "blank" } else { "pageNumber" };
+        return header_footer(s, &json!({"preset": preset}), header);
     }
     s.sel = Selection::caret(s.doc.start_of(StoryRef::Part(id)));
     Ok(json!({"story": id}))
+}
+
+/// The part holds only empty paragraphs.
+fn part_empty(s: &Session, id: u32) -> bool {
+    s.doc.parts.get(&id).is_some_and(|part| part.blocks.iter().all(|b| matches!(&**b, Block::Para(p) if p.text.is_empty() && p.objects.is_empty())))
+}
+
+/// The header or footer the caret is in is still empty: write its blank contents so a position
+/// change has something on the page.
+pub(crate) fn fill_caret_part_if_empty(s: &mut Session) {
+    let StoryRef::Part(id) = s.sel.focus.story else { return };
+    if !part_empty(s, id) {
+        return;
+    }
+    let header = s.doc.parts.get(&id).is_some_and(|p| matches!(p.kind, PartKind::Header));
+    let preset = if header { "blank" } else { "pageNumber" };
+    let _ = header_footer(s, &json!({"preset": preset}), header);
+}
+
+/// Different Odd & Even is on. Give this section its even header and footer, with text, and
+/// edit the even one when the caret is in the odd header or footer. Page 1 stays the odd page;
+/// the even story is what the next page shows.
+pub(crate) fn ensure_even_parts(s: &mut Session) {
+    let block = crate::cmd::page::section_end_of_focus(s);
+    let sect = s.doc.section_mut(block).clone();
+    let caret = match s.sel.focus.story {
+        StoryRef::Part(id) => Some(id),
+        _ => None,
+    };
+    let mut move_to = None;
+    if sect.headers.even.is_none() {
+        let para = Paragraph::with_text("[Even page]", CharProps::default()).styled("Header");
+        let id = s.doc.add_part(PartKind::Header, vec![para_block(para)]);
+        s.doc.section_mut(block).headers.even = Some(id);
+        if caret == sect.headers.default || caret == sect.headers.first {
+            move_to = Some(id);
+        }
+    }
+    let sect = s.doc.section_mut(block).clone();
+    if sect.footers.even.is_none() {
+        let para = Paragraph::with_text("[Even page]", CharProps::default()).styled("Footer");
+        let id = s.doc.add_part(PartKind::Footer, vec![para_block(para)]);
+        s.doc.section_mut(block).footers.even = Some(id);
+        if move_to.is_none() && (caret == sect.footers.default || caret == sect.footers.first) {
+            move_to = Some(id);
+        }
+    }
+    if let Some(id) = move_to {
+        s.sel = Selection::caret(s.doc.start_of(StoryRef::Part(id)));
+    }
+}
+
+/// The other of header and footer for `cur`, created when the section has only one. Previous
+/// from the only header otherwise stayed on that header.
+pub(crate) fn other_part(s: &mut Session, cur: u32) -> u32 {
+    let in_header = s.doc.parts.get(&cur).is_some_and(|p| matches!(p.kind, PartKind::Header));
+    let id = hf_part(s, !in_header);
+    if id != cur && part_empty(s, id) {
+        let preset = if in_header { "pageNumber" } else { "blank" };
+        let _ = header_footer(s, &json!({"preset": preset}), !in_header);
+    }
+    id
 }
 
 /// Edit the header or footer shown on `page`, or at the caret's current body position.

@@ -43,8 +43,8 @@ pub(super) fn layout_paragraph(ui: &mut egui::Ui) {
 
 /// References › Citations & Bibliography and Footnotes.
 pub(super) fn references_citations(ui: &mut egui::Ui) {
-    let face = Button::new(tl!("Change Provider").to_string());
-    menu_button(ui, face, tl!("Change Provider").to_string(), Some("references.citationStyle"), |ui, _| {
+    let face = Button::new(tl!("Style").to_string());
+    menu_button(ui, face, tl!("Style").to_string(), Some("references.citationStyle"), |ui, _| {
         for style in ["APA", "MLA", "Chicago"] {
             MenuItem::command(CommandRef::with_params("references.citationStyle", json!({"style": style})))
                 .label(tl!(style).to_string())
@@ -76,7 +76,7 @@ pub(super) fn review_protect(ui: &mut egui::Ui) {
 pub(super) fn review_tracking(ui: &mut egui::Ui) {
     Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
         button(ui, "Show Markup", "review.showMarkup");
-        button(ui, "Filter All Markup", "review.showMarkup");
+        button_params(ui, "Filter All Markup", "review.showMarkup", json!({"value": true}));
         button(ui, "Change Tracking Options...", "review.trackingOptions");
         button(ui, "Tracking", "review.trackingOptions");
         let face = Button::new(tl!("Display for Review").to_string());
@@ -388,9 +388,9 @@ pub(super) fn chart_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("format.shapeStyles", tl!("Shape Styles").to_string(), IconId::new("shapeEffects").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            button_params(ui, "Shape Fill", "shape.fill", json!({"color": "5B9BD5"}));
-            button_params(ui, "Shape Outline", "shape.outline", json!({"color": "000000", "width": 1.0}));
-            button(ui, "Shape Effects", "shape.effects");
+            button_params(ui, "Shape Fill", "chart.series", json!({"fill": "C00000"}));
+            button_params(ui, "Shape Outline", "chart.series", json!({"line": 2.25}));
+            button_params(ui, "Shape Effects", "chart.changeColors", json!({"palette": "monochrome"}));
             shape_style_menu(ui, "Quick Styles");
             shape_style_menu(ui, "ShapeStylesGallery");
             button(ui, "Format Object...", "view.formatShapePane");
@@ -436,7 +436,7 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             button(ui, "Date & Time...", "insert.dateTime");
             button_params(ui, "Document Info", "insert.docProperty", json!({"name": "Title"}));
-            button(ui, "Quick Parts", "insert.quickParts");
+            button_params(ui, "Quick Parts", "insert.quickParts", json!({"insertFirst": true}));
             button(ui, "Pictures...", "insert.picture");
             button(ui, "Online Pictures...", "insert.onlinePicture");
         });
@@ -459,8 +459,8 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("hf.position", tl!("Position").to_string(), IconId::new("header").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            button_params(ui, "Header Position from Top", "hf.position", json!({"header": 36.0}));
-            button_params(ui, "Footer Position from Bottom", "hf.position", json!({"footer": 36.0}));
+            button_params(ui, "Header Position from Top", "hf.position", json!({"header": 72.0}));
+            button_params(ui, "Footer Position from Bottom", "hf.position", json!({"footer": 72.0}));
             let face = Button::new(tl!("Insert Alignment Tab").to_string());
             menu_button(ui, face, tl!("Insert Alignment Tab").to_string(), Some("para.tabs"), |ui, _| {
                 for (label, align, pos) in [("Left", "left", 0.0), ("Center", "center", 252.0), ("Right", "right", 468.0)] {

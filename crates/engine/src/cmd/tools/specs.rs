@@ -256,18 +256,24 @@ pub fn specs() -> Vec<CommandSpec> {
         .key(crate::cmd::non_mac("Alt+Shift+R"))
         .params(r#"{"footer"?: bool}"#),
         CommandSpec::new("hf.next", "Next Section", "Header & Footer › Navigation", |s, _| hf_nav(s, 1)).pure(),
-        CommandSpec::new("hf.previous", "Previous Section", "Header & Footer › Navigation", |s, _| hf_nav(s, -1)).pure(),
+        CommandSpec::new("hf.previous", "Previous Section", "Header & Footer › Navigation", |s, _| hf_nav(s, -1)),
         CommandSpec::new("hf.position", "Header/Footer Position", "Header & Footer › Position", |s, v| {
             let (h, f) = (p::f32(v, "header"), p::f32(v, "footer"));
             let block = crate::cmd::page::section_end_of_focus(s);
-            let sect = s.doc.section_mut(block);
-            if let Some(h) = h {
-                sect.header = h.clamp(0.0, 300.0);
-            }
-            if let Some(f) = f {
-                sect.footer = f.clamp(0.0, 300.0);
-            }
-            Ok(json!({"header": sect.header, "footer": sect.footer}))
+            let (header, footer) = {
+                let sect = s.doc.section_mut(block);
+                if let Some(h) = h {
+                    sect.header = h.clamp(0.0, 300.0);
+                }
+                if let Some(f) = f {
+                    sect.footer = f.clamp(0.0, 300.0);
+                }
+                (sect.header, sect.footer)
+            };
+            // An empty header moved from the default 36 pt still looks empty. Write the blank
+            // contents so the new distance has text in it.
+            crate::cmd::insert::fill_caret_part_if_empty(s);
+            Ok(json!({"header": header, "footer": footer}))
         })
         .params(r#"{"header"?: pt, "footer"?: pt}"#),
         CommandSpec::new("table.cellMargins", "Cell Margins", "Table Layout › Alignment", |s, v| {
@@ -354,6 +360,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("review.showMarkup", "Show Markup", "Review › Tracking", |s, v| {
             s.view.show_markup = p::bool(v, "value").unwrap_or(!s.view.show_markup);
             s.relayout();
+            s.status = if s.view.show_markup { "Markup: shown".into() } else { "Markup: hidden".into() };
             Ok(json!({"value": s.view.show_markup}))
         })
         .pure(),

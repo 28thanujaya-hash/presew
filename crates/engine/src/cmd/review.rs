@@ -66,6 +66,7 @@ pub fn specs() -> Vec<CommandSpec> {
             s.view.show_markup = p::str(v, "value").map(|m| m != "noMarkup" && m != "original").unwrap_or(!s.view.show_markup);
             // Without markup, deletions leave the layout.
             s.relayout();
+            s.status = if s.view.show_markup { "Markup: all".into() } else { "Markup: none".into() };
             Ok(json!({"showMarkup": s.view.show_markup}))
         })
         .pure(),

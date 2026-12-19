@@ -70,7 +70,13 @@ pub fn specs() -> Vec<CommandSpec> {
             with_sect(s, |x| x.title_page = on)
         }),
         CommandSpec::new("layout.differentOddEven", "Different Odd & Even Pages", "Header & Footer › Options", |s, v| {
-            s.doc.settings.even_odd_headers = p::bool(v, "value").unwrap_or(!s.doc.settings.even_odd_headers);
+            let on = p::bool(v, "value").unwrap_or(!s.doc.settings.even_odd_headers);
+            s.doc.settings.even_odd_headers = on;
+            // Page 1 is odd, so the flag alone does not change it. The even header is a
+            // different story, and that is what shows on the next page.
+            if on {
+                crate::cmd::insert::ensure_even_parts(s);
+            }
             sel_result(s)
         }),
         CommandSpec::new("layout.pageNumberFormat", "Format Page Numbers", "Insert › Header & Footer › Page Number", |s, v| {

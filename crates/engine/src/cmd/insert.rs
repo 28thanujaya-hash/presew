@@ -15,6 +15,7 @@ mod objects;
 
 pub(crate) use header_footer::saved_copy;
 use header_footer::{create_hf, edit_hf, header_footer, new_empty_headers, remove_first_hf, strip_headers};
+pub(crate) use header_footer::{ensure_even_parts, fill_caret_part_if_empty, other_part};
 pub use items::{
     DropCapState, default_date_picture, default_time_picture, drop_cap_state, format_date, format_date_at, format_date_at_in, format_date_in,
     format_date_parts, format_date_parts_in,
@@ -24,7 +25,7 @@ pub(crate) use links::bookmark_end_in_paragraph;
 use links::{bookmark, delete_bookmark, link, link_targets};
 pub use links::{bookmark_name_ok, bookmark_range, bookmark_span, selection_is_one_line};
 pub use objects::{MAX_TABLE_ROWS, base64_decode, base64_encode};
-use objects::{icon, shape, table, text_box};
+use objects::{icon, ink_equation, online_picture, screenshot, shape, table, text_box};
 pub(crate) use objects::{image_ext, picture};
 
 /// Command specifications for the Insert ribbon tab and menu.
@@ -43,6 +44,12 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("insert.coverPage", "Cover Page", "Insert › Pages", cover_page).params(r#"{"title"?: string, "subtitle"?: string, "author"?: string}"#),
         CommandSpec::new("insert.table", "Table", "Insert › Tables", table).params(r#"{"rows": n, "cols": n, "style"?: string}"#),
         CommandSpec::new("insert.picture", "Pictures", "Insert › Illustrations", picture).params(r#"{"path"?: string, "data"?: base64, "width"?: pt, "alt"?: string}"#),
+        CommandSpec::new("insert.screenshot", "Screenshot", "Insert › Illustrations", screenshot)
+            .params(r#"{"page"?: n (1-based, default 1)} — a picture of that page"#),
+        CommandSpec::new("insert.onlinePicture", "Online Pictures", "Insert › Illustrations", online_picture)
+            .params(r#"{"path"?: string, "data"?: base64, "width"?: pt, "alt"?: string} — no file: the picture chooser. Online search is not in this app"#),
+        CommandSpec::new("insert.inkEquation", "Ink Equation", "Insert › Symbols", ink_equation)
+            .params(r#"{"linear"?: string, "latex"?: string, "builtin"?: string} — no ink pad: inserts an equation"#),
         CommandSpec::new("insert.icon", "Icons", "Insert › Illustrations", icon)
             .params(r#"{"id"?: string (omit to list the library), "color"?: "RRGGBB", "size"?: pt, "query"?: string, "category"?: string}"#),
         CommandSpec::new("insert.shape", "Shapes", "Insert › Illustrations", shape)

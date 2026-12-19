@@ -82,7 +82,25 @@ pub(super) fn has_placeable(s: &Session) -> Option<&'static str> {
     if crate::cmd::canvas::active_member(s).is_some() {
         return Some("a shape inside a drawing canvas is placed by the canvas");
     }
+    // A chart's wrap, position and order are its float, the same as a picture's. Size stays on
+    // the chart model (`has_sizable`). A diagram is still frozen.
+    if selected_chart(s) {
+        return None;
+    }
     has_movable(s)
+}
+
+/// A chart WordCraft drew, as opposed to a diagram or ink graphic.
+fn selected_chart(s: &Session) -> bool {
+    matches!(selected(s), Some((_, InlineObject::Graphic { graphic, .. })) if graphic.chart.is_some() || graphic.kind == GraphicKind::Chart)
+}
+
+/// Pictures, shapes, text boxes and charts can turn. Diagrams and ink stay as they are.
+pub(super) fn can_turn(o: &InlineObject) -> bool {
+    match o {
+        InlineObject::Graphic { graphic, .. } => graphic.chart.is_some() || graphic.kind == GraphicKind::Chart,
+        other => other.is_drawing(),
+    }
 }
 
 /// Word's own ink in a group is kept in the form a group member takes; it can't stand on its own
@@ -316,11 +334,6 @@ pub(super) fn with_floats_matching(s: &mut Session, pred: impl Fn(&InlineObject)
     Ok(json!({"object": last, "count": targets.len()}))
 }
 
-/// Mutates `Float` on all selected movable objects (or the active text box).
-pub(super) fn with_movable_floats(s: &mut Session, f: impl Fn(&mut Float)) -> CmdResult {
-    with_floats_matching(s, |o| !matches!(o, InlineObject::Graphic { .. }) && o.is_drawing(), f)
-}
-
 /// The selected pictures, shapes, text boxes and groups: the one the selection holds, then
 /// those added to it ([`Session::also_selected`]), each once, in the body.
 pub fn picked_objects(s: &Session) -> Vec<Pos> {
@@ -376,21 +389,23 @@ pub(crate) fn all_objects(s: &Session) -> Vec<(Pos, InlineObject)> {
 }
 
 pub(super) fn objects_list(s: &mut Session, _: &Value) -> CmdResult {
-    Ok(Value::Array(
-        all_objects(s)
-            .into_iter()
-            .enumerate()
-            .map(|(i, (pos, o))| {
-                let (kind, name) = match &o {
-                    InlineObject::Image { alt, .. } => ("picture", if alt.is_empty() { format!("Picture {}", i + 1) } else { alt.clone() }),
-                    InlineObject::Shape { kind, .. } => ("shape", format!("{kind:?} {}", i + 1)),
-                    InlineObject::Graphic { graphic, .. } => ("graphic", format!("{:?} {}", graphic.kind, i + 1)),
-                    InlineObject::Group { .. } => ("group", format!("Group {}", i + 1)),
-                    _ => ("object", format!("Object {}", i + 1)),
-                };
-                let hidden = o.frame().is_some_and(|(_, _, f)| f.hidden);
-                json!({"index": i, "kind": kind, "name": name, "pos": crate::cmd::pos_json(&pos), "size": obj_size(&o), "hidden": hidden})
-            })
-            .collect(),
-    ))
+    let rows: Vec<Value> = all_objects(s)
+        .into_iter()
+        .enumerate()
+        .map(|(i, (pos, o))| {
+            let (kind, name) = match &o {
+                InlineObject::Image { alt, .. } => ("picture", if alt.is_empty() { format!("Picture {}", i + 1) } else { alt.clone() }),
+                InlineObject::Shape { kind, .. } => ("shape", format!("{kind:?} {}", i + 1)),
+                InlineObject::Graphic { graphic, .. } => ("graphic", format!("{:?} {}", graphic.kind, i + 1)),
+                InlineObject::Group { .. } => ("group", format!("Group {}", i + 1)),
+                _ => ("object", format!("Object {}", i + 1)),
+            };
+            let hidden = o.frame().is_some_and(|(_, _, f)| f.hidden);
+            json!({"index": i, "kind": kind, "name": name, "pos": crate::cmd::pos_json(&pos), "size": obj_size(&o), "hidden": hidden})
+        })
+        .collect();
+    let names: Vec<&str> = rows.iter().filter_map(|row| row.get("name").and_then(Value::as_str)).collect();
+    s.view.nav_pane = true;
+    s.status = if names.is_empty() { "Selection pane: no objects".into() } else { format!("Selection pane: {}", names.join(", ")) };
+    Ok(Value::Array(rows))
 }

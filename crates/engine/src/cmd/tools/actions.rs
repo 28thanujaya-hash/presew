@@ -181,6 +181,24 @@ pub(super) fn macros(s: &mut Session, v: &Value) -> CmdResult {
 /// (`Document::glossary`, kept in its file) in `gallery`. A name is looked up in the session's
 /// first, then in the document's (`gallery` first).
 pub(super) fn quick_parts(s: &mut Session, v: &Value, gallery: &str) -> CmdResult {
+    // The ribbon button inserts a part. `{}` still only lists, which callers already depend on.
+    if p::bool(v, "insertFirst").unwrap_or(false) && v.get("insert").is_none() && v.get("save").is_none() && v.get("delete").is_none() {
+        let name = s.doc.glossary.iter().find(|e| e.gallery == gallery).map(|e| e.name.clone()).or_else(|| s.building_blocks.keys().next().cloned());
+        if let Some(name) = name {
+            return quick_parts(s, &json!({"insert": name}), gallery);
+        }
+        s.doc.glossary.push(wordcraft_doc::BuildingBlock {
+            name: "Quick Part".into(),
+            gallery: gallery.to_string(),
+            category: "General".into(),
+            blocks: vec![std::sync::Arc::new(wordcraft_doc::Block::Para(wordcraft_doc::Paragraph::with_text(
+                "Quick Part",
+                wordcraft_doc::CharProps::default(),
+            )))],
+            ..Default::default()
+        });
+        return quick_parts(s, &json!({"insert": "Quick Part"}), gallery);
+    }
     let in_document = p::str(v, "in") == Some("document");
     if let Some(name) = p::str(v, "save") {
         let (a, b) = s.sel.ordered();
@@ -256,7 +274,11 @@ pub(super) fn hf_nav(s: &mut Session, dir: i32) -> CmdResult {
     }
     let i = ids.iter().position(|x| *x == cur).unwrap_or(0) as i32;
     let n = ids.len().max(1) as i32;
-    let next = ids.get(((i + dir).rem_euclid(n)) as usize).copied().unwrap_or(cur);
+    let mut next = ids.get(((i + dir).rem_euclid(n)) as usize).copied().unwrap_or(cur);
+    // One header wraps onto itself. Previous goes to the footer (created when there is none).
+    if dir < 0 && next == cur {
+        next = crate::cmd::insert::other_part(s, cur);
+    }
     s.sel = Selection::caret(s.doc.start_of(StoryRef::Part(next)));
     sel_result(s)
 }

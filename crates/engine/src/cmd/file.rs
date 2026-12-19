@@ -658,6 +658,7 @@ fn properties(s: &mut Session, v: &Value) -> CmdResult {
     set(&mut c.keywords, "keywords");
     set(&mut c.description, "comments");
     set(&mut c.category, "category");
+    let title_for_note = c.title.clone();
     if let Some(custom) = v.get("custom") {
         let Some(m) = custom.as_object() else {
             return Err(CmdError::Params("`custom` must be an object of name → text, linked text value, or null".into()));
@@ -699,6 +700,12 @@ fn properties(s: &mut Session, v: &Value) -> CmdResult {
                 prop.link_target = target.map(str::to_string);
             }
         }
+    }
+    let sets = ["title", "subject", "author", "keywords", "comments", "category"].iter().any(|k| v.get(*k).is_some()) || v.get("custom").is_some();
+    if !sets {
+        let title = if title_for_note.is_empty() { "(none)" } else { title_for_note.as_str() };
+        s.status = format!("Properties: {title}");
+        s.push_ui_request(json!({"open": "customProperties"}));
     }
     let mut out = serde_json::to_value(&s.doc.core).unwrap_or(Value::Null);
     if let Some(o) = out.as_object_mut() {

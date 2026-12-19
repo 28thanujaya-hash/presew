@@ -810,3 +810,106 @@ fn shared_base64_preserves_command_payload_bytes() {
     assert_eq!(super::objects::base64_decode("Z g\n"), Some(b"f".to_vec()));
     assert_eq!(super::objects::base64_decode("!!!!"), None);
 }
+
+fn body_text(s: &Session) -> String {
+    s.doc.body.iter().filter_map(|b| b.as_para().map(|p| p.plain_text())).collect()
+}
+
+fn part_text(s: &Session, id: u32) -> String {
+    s.doc.plain_text(wordcraft_doc::StoryRef::Part(id))
+}
+
+/// The ribbon buttons that did nothing on a click: each command now changes the document,
+/// the status line, or both. A 3D model still has no reader.
+#[test]
+fn ribbon_buttons_that_did_nothing_now_produce_output() {
+    let mut s = Session::new(wordcraft_doc::Document::new());
+    s.run("insert.editHeader", &json!({})).unwrap();
+    let header = s.run("insert.header", &json!({})).unwrap()["story"].as_u64().unwrap() as u32;
+    assert_eq!(part_text(&s, header), "[Type here]");
+    let parts = s.doc.parts.len();
+    s.run("hf.previous", &json!({})).unwrap();
+    assert!(s.doc.parts.len() > parts, "previous from the only header opens the footer");
+
+    let mut s = Session::new(wordcraft_doc::Document::new());
+    s.run("insert.editHeader", &json!({})).unwrap();
+    let placed = s.run("hf.position", &json!({"header": 72.0})).unwrap();
+    assert_eq!(placed["header"], json!(72.0));
+    let header = match s.sel.focus.story {
+        wordcraft_doc::StoryRef::Part(id) => id,
+        _ => panic!("position left the header"),
+    };
+    assert_eq!(part_text(&s, header), "[Type here]");
+
+    s.run("layout.differentOddEven", &json!({})).unwrap();
+    assert!(s.doc.settings.even_odd_headers);
+    assert!(s.doc.parts.keys().any(|id| part_text(&s, *id).contains("[Even page]")));
+
+    let mut s = Session::new(wordcraft_doc::Document::new());
+    s.run("insert.quickParts", &json!({"insertFirst": true})).unwrap();
+    assert!(body_text(&s).contains("Quick Part"), "{}", body_text(&s));
+    let listed = s.run("insert.quickParts", &json!({})).unwrap();
+    assert_eq!(listed["parts"], json!(["Quick Part"]));
+
+    s.run("file.properties", &json!({})).unwrap();
+    assert!(s.status.starts_with("Properties:"), "{}", s.status);
+    assert!(s.ui_requests.iter().any(|r| r.get("open").and_then(|v| v.as_str()) == Some("customProperties")));
+
+    s.run("review.showMarkup", &json!({})).unwrap();
+    assert!(s.status.starts_with("Markup:"), "{}", s.status);
+    s.run("review.markup", &json!({"value": "noMarkup"})).unwrap();
+    assert_eq!(s.status, "Markup: none");
+    assert!(!s.view.show_markup);
+
+    s.run("insert.inkEquation", &json!({})).unwrap();
+    assert!(s.status.contains("equation"), "{}", s.status);
+    assert!(
+        s.doc
+            .body
+            .iter()
+            .any(|b| b.as_para().is_some_and(|p| p.objects.iter().any(|o| matches!(o, wordcraft_doc::para::InlineObject::Equation { .. }))))
+    );
+
+    s.run("insert.screenshot", &json!({})).unwrap();
+    assert!(s.doc.body.iter().any(|b| {
+        b.as_para()
+            .is_some_and(|p| p.objects.iter().any(|o| matches!(o, wordcraft_doc::para::InlineObject::Image { alt, .. } if alt == "Screenshot")))
+    }));
+
+    s.run("insert.onlinePicture", &json!({})).unwrap();
+    assert!(s.status.contains("picture"), "{}", s.status);
+    assert!(s.ui_requests.iter().any(|r| r.get("open").and_then(|v| v.as_str()) == Some("insertPicture")));
+
+    s.run("insert.chart", &json!({"type": "column"})).unwrap();
+    let labelled = s.run("chart.dataLabels", &json!({"on": true})).unwrap();
+    assert_eq!(labelled["chart"]["dataLabels"], json!(true));
+    let labels = s.doc.body.iter().filter_map(|b| b.as_para()).flat_map(|p| p.objects.iter()).find_map(|o| match o {
+        wordcraft_doc::para::InlineObject::Graphic { graphic, .. } if graphic.chart.as_ref().is_some_and(|c| c.data_labels) => Some(
+            graphic
+                .items
+                .iter()
+                .filter_map(|item| match item {
+                    wordcraft_doc::graphic::GraphicItem::Text { text, .. } => Some(text.as_str()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join(" "),
+        ),
+        _ => None,
+    });
+    let labels = labels.expect("labelled chart");
+    assert!(labels.contains("Q1"), "{labels}");
+    s.run("chart.series", &json!({"fill": "C00000"})).unwrap();
+    s.run("chart.changeColors", &json!({"palette": "monochrome"})).unwrap();
+    s.run("arrange.wrap", &json!({"wrap": "square"})).unwrap();
+    s.run("arrange.position", &json!({})).unwrap();
+    s.run("arrange.bringForward", &json!({})).unwrap();
+    s.run("arrange.sendBackward", &json!({})).unwrap();
+    s.run("arrange.align", &json!({"value": "left"})).unwrap();
+    s.run("arrange.rotate", &json!({"direction": "right"})).unwrap();
+    assert!(s.run("arrange.group", &json!({})).is_err(), "one chart is not a group");
+    let pane = s.run("arrange.selectionPane", &json!({})).unwrap();
+    assert!(!pane.as_array().unwrap().is_empty());
+    assert!(s.view.nav_pane);
+    assert!(s.status.starts_with("Selection pane:"), "{}", s.status);
+}

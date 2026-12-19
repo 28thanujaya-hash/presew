@@ -5,9 +5,9 @@ use super::picture::{
     remove_background, reset, shape_size, size,
 };
 use super::select::{
-    all_objects, alt_text, can_group, edit_obj, has_any_movable, has_any_picture, has_any_shape, has_floating, has_group, has_movable, has_object,
-    has_picture, has_placeable, has_shape, has_shape_or_canvas, has_sizable, is_shape_or_canvas, obj_size, objects_list, selected_or_text_box,
-    target_objects, with_float, with_floats_matching, with_movable_floats, with_obj,
+    all_objects, alt_text, can_group, can_turn, edit_obj, has_any_movable, has_any_picture, has_any_shape, has_floating, has_group, has_movable,
+    has_object, has_picture, has_placeable, has_shape, has_shape_or_canvas, has_sizable, is_shape_or_canvas, obj_size, objects_list,
+    selected_or_text_box, target_objects, with_float, with_floats_matching, with_obj,
 };
 use super::shape::{NO_TEXT_BOX, can_link, has_text_box, link_text_box, set_text_body, shape_effects, text_box_target};
 use super::{CmdError, CommandSpec, InlineObject, Pos, Rgb, Selection, Spin, TextVert, VAlign, Wrap, WrapText, json, p, sel_result};
@@ -329,10 +329,10 @@ pub fn specs() -> Vec<CommandSpec> {
                 "right" => Spin::new(90.0, false, false),
                 other => return Err(CmdError::Params(format!("unknown direction `{other}`"))),
             };
-            with_movable_floats(s, |f| f.set_spin(f.spin().within(by)))
+            with_floats_matching(s, can_turn, |f| f.set_spin(f.spin().within(by)))
         })
-        .params(r#"{"direction": "right|left|flipVertical|flipHorizontal"}  (turns 90° or mirrors the selected picture, shape or text box; its pixels are kept)"#)
-        .when(has_any_movable),
+        .params(r#"{"direction": "right|left|flipVertical|flipHorizontal"}  (turns 90° or mirrors the selected picture, shape, text box or chart; its pixels are kept)"#)
+        .when(|s| if target_objects(s, can_turn).is_empty() { has_any_movable(s) } else { None }),
         CommandSpec::new("arrange.rotation", "Rotation", "Layout › Arrange", |s, v| {
             run_rotation(s, v, |o| !matches!(o, InlineObject::Graphic { .. }) && o.is_drawing())
         })

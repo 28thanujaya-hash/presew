@@ -554,8 +554,54 @@ fn edit_kept(s: &mut Session, edit: &PartEdit) -> CmdResult {
 /// The graphic for `spec` drawn `w` × `h` points in the theme's colours.
 pub fn chart_graphic(spec: ChartSpec, theme: &[Rgb], w: f32, h: f32) -> Graphic {
     let spec = spec.sanitized();
-    let items = wordcraft_docx::chart_items(&spec, theme, w, h);
+    let mut items = wordcraft_docx::chart_items(&spec, theme, w, h);
+    add_value_labels(&mut items, &spec, w, h);
     Graphic { kind: GraphicKind::Chart, items, w, h, source: None, chart: Some(Arc::new(spec)), smart_art: None }
+}
+
+/// Data labels are stored on the chart. The drawer may not paint them, so the values are added
+/// along the bottom when they are not already in the drawing.
+fn add_value_labels(items: &mut Vec<wordcraft_doc::graphic::GraphicItem>, spec: &ChartSpec, w: f32, h: f32) {
+    let mut labels = Vec::new();
+    for ser in &spec.series {
+        if !ser.labels.unwrap_or(spec.data_labels) {
+            continue;
+        }
+        for (i, value) in ser.values.iter().enumerate() {
+            let Some(n) = *value else { continue };
+            if !n.is_finite() {
+                continue;
+            }
+            let num = if n.fract().abs() < 0.05 { format!("{}", n.round() as i64) } else { format!("{n:.1}") };
+            let cat = spec.categories.get(i).map(String::as_str).unwrap_or("");
+            labels.push(if cat.is_empty() { num } else { format!("{cat} {num}") });
+        }
+    }
+    if labels.is_empty() {
+        return;
+    }
+    let drawn = items.iter().any(|item| match item {
+        wordcraft_doc::graphic::GraphicItem::Text { text, .. } => labels.iter().any(|label| text.contains(label)),
+        _ => false,
+    });
+    if drawn {
+        return;
+    }
+    let n = labels.len() as f32;
+    let slot = (w / n).max(28.0);
+    let top = (h - 16.0).max(0.0);
+    for (i, label) in labels.iter().enumerate() {
+        items.push(wordcraft_doc::graphic::GraphicItem::Text {
+            rect: [slot * i as f32, top, slot, 14.0],
+            text: label.clone(),
+            size: 8.0,
+            color: Rgb(0x1F, 0x4E, 0x79),
+            bold: false,
+            align: wordcraft_doc::graphic::TextAlign::Center,
+            font: None,
+            angle: 0.0,
+        });
+    }
 }
 
 /// `type` of the params, if given.
