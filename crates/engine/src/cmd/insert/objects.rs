@@ -157,33 +157,6 @@ pub(crate) fn picture(s: &mut Session, v: &Value) -> CmdResult {
     place_picture(s, bytes, p::f32(v, "width"), p::str(v, "alt").unwrap_or(""))
 }
 
-/// A picture of one page of this document. Other programs' windows are not captured.
-pub(super) fn screenshot(s: &mut Session, v: &Value) -> CmdResult {
-    let page = crate::p::page_index(p::u64(v, "page").unwrap_or(1));
-    let png = crate::io_ext::render_png(&s.doc, page, 1.0, &crate::io::ExportOptions::default()).map_err(CmdError::Failed)?;
-    s.run("insert.picture", &json!({"data": base64_encode(&png), "alt": "Screenshot"}))
-}
-
-/// Online search is not in this app. A file or encoded picture is inserted; otherwise the
-/// picture chooser opens.
-pub(super) fn online_picture(s: &mut Session, v: &Value) -> CmdResult {
-    if v.get("data").is_some() || v.get("path").is_some() {
-        return picture(s, v);
-    }
-    s.status = "Online picture search is not in this app. Choose a picture file.".into();
-    s.push_ui_request(json!({"open": "insertPicture"}));
-    sel_result(s)
-}
-
-/// There is no pen pad. The button inserts an equation, the same result the equation tools edit.
-pub(super) fn ink_equation(s: &mut Session, v: &Value) -> CmdResult {
-    s.status = "Ink isn't in this app. An equation was inserted to edit.".into();
-    if v.get("linear").is_some() || v.get("latex").is_some() || v.get("builtin").is_some() {
-        return s.run("insert.equation", v);
-    }
-    s.run("insert.equation", &json!({"builtin": "pythagoras"}))
-}
-
 /// The media extension of an encoded image by its magic bytes, as the picture probe accepted it
 /// (TIFF included when its compression is one the `image` crate decodes within limits).
 pub(crate) fn image_ext(bytes: &[u8]) -> &'static str {

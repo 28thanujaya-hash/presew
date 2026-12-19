@@ -861,24 +861,9 @@ fn ribbon_buttons_that_did_nothing_now_produce_output() {
     assert_eq!(s.status, "Markup: none");
     assert!(!s.view.show_markup);
 
-    s.run("insert.inkEquation", &json!({})).unwrap();
-    assert!(s.status.contains("equation"), "{}", s.status);
-    assert!(
-        s.doc
-            .body
-            .iter()
-            .any(|b| b.as_para().is_some_and(|p| p.objects.iter().any(|o| matches!(o, wordcraft_doc::para::InlineObject::Equation { .. }))))
-    );
-
-    s.run("insert.screenshot", &json!({})).unwrap();
-    assert!(s.doc.body.iter().any(|b| {
-        b.as_para()
-            .is_some_and(|p| p.objects.iter().any(|o| matches!(o, wordcraft_doc::para::InlineObject::Image { alt, .. } if alt == "Screenshot")))
-    }));
-
-    s.run("insert.onlinePicture", &json!({})).unwrap();
-    assert!(s.status.contains("picture"), "{}", s.status);
-    assert!(s.ui_requests.iter().any(|r| r.get("open").and_then(|v| v.as_str()) == Some("insertPicture")));
+    for id in ["insert.screenshot", "insert.inkEquation", "insert.onlinePicture", "insert.model3d"] {
+        assert!(matches!(s.run(id, &json!({})), Err(CmdError::Unknown(_))), "{id} is not a stand-in command");
+    }
 
     s.run("insert.chart", &json!({"type": "column"})).unwrap();
     let labelled = s.run("chart.dataLabels", &json!({"on": true})).unwrap();
