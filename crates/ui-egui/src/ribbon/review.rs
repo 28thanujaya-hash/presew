@@ -236,15 +236,6 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .icon(crate::icons::spec("help"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
-        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "support"})))
-            .label(tl!("Contact Support...").to_string())
-            .show(ui);
-        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "feedback"}))).label(tl!("Feedback").to_string()).show(ui);
-        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "training"}))).label(tl!("Show Training").to_string()).show(ui);
-        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "whatsNew"}))).label(tl!("What's New").to_string()).show(ui);
-        Button::command(CommandRef::with_params("tools.notice", json!({"topic": "mobile"})))
-            .label(tl!("Get Word Mobile App").to_string())
-            .show(ui);
         Button::command(CommandRef::new("ui.checkForUpdates"))
             .label(tl!("Check for\nUpdates…").to_string())
             .icon(IconId::new("update"))

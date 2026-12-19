@@ -254,14 +254,6 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
-    row.group(RibbonGroup::new("outlining.master", tl!("Master Document").to_string(), IconId::new("outlinePromote").into()), |ui| {
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::with_params("outline.subdocuments", json!({"show": true}))).label(tl!("Show Document").to_string()).show(ui);
-            Button::command(CommandRef::with_params("outline.subdocuments", json!({"show": false})))
-                .label(tl!("Collapse Subdocuments").to_string())
-                .show(ui);
-        });
-    });
     row.group(RibbonGroup::new("outlining.close", tl!("Close").to_string(), IconId::new("closeOutline").into()), |ui| {
         Button::command(CommandRef::new("outline.close"))
             .label(tl!("Close\nOutline View").to_string())

@@ -130,7 +130,19 @@ pub fn specs() -> Vec<CommandSpec> {
         .when(has_any_picture),
         CommandSpec::new("picture.layout", "Picture Layout", "Picture Format › Picture Styles", |s, v| {
             let layout = p::str(v, "layout").unwrap_or("basicList");
-            s.run("insert.smartArt", &json!({"layout": layout, "items": ["Picture"]}))
+            // The picture is often only the object before a collapsed caret. Deleting that
+            // caret leaves the picture and adds the layout beside it. Cover the picture first
+            // so the layout takes its place.
+            let Some((pos, obj)) = super::select::selected(s) else {
+                return Err(CmdError::Disabled("select a picture first".into()));
+            };
+            if !matches!(obj, InlineObject::Image { .. }) {
+                return Err(CmdError::Disabled("select a picture first".into()));
+            }
+            let (w, h) = obj_size(&obj);
+            let end = Pos { off: pos.off + wordcraft_doc::para::OBJ.len_utf8(), ..pos.clone() };
+            s.sel = Selection { anchor: pos, focus: end };
+            s.run("insert.smartArt", &json!({"layout": layout, "items": ["Picture"], "width": w, "height": h}))
         })
         .params(r#"{"layout"?: "basicList|process|cycle|hierarchy|pyramid|radial|matrix|venn"} (replaces the selected picture with a SmartArt graphic)"#)
         .when(has_any_picture),

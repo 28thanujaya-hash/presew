@@ -93,12 +93,9 @@ pub(super) fn review_tracking(ui: &mut egui::Ui) {
 
 /// View › Window and Zoom names Word uses, plus Properties (View › SharePoint in the catalog).
 pub(super) fn view_window(ui: &mut egui::Ui) {
-    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-        button(ui, "New Window", "view.newWindow");
-        button(ui, "Arrange All", "view.arrangeAll");
-        button(ui, "Reset Window Position", "view.resetWindow");
-        button(ui, "Switch Windows", "view.switchWindows");
-    });
+    // New Window, Arrange All and Switch Windows are already on this group. A second copy of
+    // each one pushed Reset Window Position into the overflow, so the name was not on the ribbon.
+    button(ui, "Reset Window Position", "view.resetWindow");
 }
 
 pub(super) fn view_sharepoint(row: &mut RibbonRow<'_>, _app: &mut WordApp) {

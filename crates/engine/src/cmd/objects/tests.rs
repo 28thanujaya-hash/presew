@@ -10,6 +10,24 @@ fn png(w: u32, h: u32) -> Vec<u8> {
     wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap()
 }
 /// The laid-out area of the only picture or shape (not a text box).
+/// Picture Layout used to insert a diagram beside the picture when the caret sat just after it.
+#[test]
+fn picture_layout_replaces_the_picture_when_the_caret_is_after_it() {
+    let mut s = Session::new(wordcraft_doc::Document::new());
+    let data = super::super::insert::base64_encode(&png(20, 10));
+    s.run("insert.picture", &json!({"data": data, "width": 80, "height": 40})).unwrap();
+    let (pos, _) = all_objects(&s).into_iter().find(|(_, o)| matches!(o, InlineObject::Image { .. })).unwrap();
+    let end = Pos { off: pos.off + wordcraft_doc::para::OBJ.len_utf8(), ..pos };
+    s.sel = crate::Selection::caret(end);
+    s.run("picture.layout", &json!({"layout": "process"})).unwrap();
+    let objs = all_objects(&s);
+    assert_eq!(objs.len(), 1, "the picture stays and a second object is added");
+    match &objs[0].1 {
+        InlineObject::Graphic { graphic, .. } => assert!(graphic.smart_art.is_some(), "the layout is not a diagram"),
+        other => panic!("expected a diagram, got {other:?}"),
+    }
+}
+
 fn object_area(s: &mut Session) -> wordcraft_layout::hit::ObjectHit {
     s.layout().find_object(0, |o| o.text_box.is_none()).unwrap()
 }
