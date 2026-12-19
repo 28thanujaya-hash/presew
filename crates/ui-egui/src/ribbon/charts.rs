@@ -1,7 +1,7 @@
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, ToggleButton};
+use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
 use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::layout_components::Stack;
 use craft::ui::list::ThumbAspect;
@@ -196,15 +196,24 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
             }
         });
-        let face = Button::new(tl!("Data Labels").to_string()).icon(IconId::new("dataLabels")).arrangement(Arrangement::Stacked);
-        let _ = menu_button(ui, face, tl!("Data Labels").to_string(), None, |ui, _| {
-            for (label, on) in [("None", false), ("Show", true)] {
-                MenuItem::command(CommandRef::with_params("chart.dataLabels", json!({"on": on})))
-                    .label(tl!(label).to_string())
-                    .radio_mark(chart.data_labels == on)
+        let labels_on = chart.data_labels;
+        SplitButton::<u8>::command(
+            CommandRef::with_params("chart.dataLabels", json!({"on": true})),
+            SplitMenu::Body(Box::new(move |ui, _| {
+                MenuItem::command(CommandRef::with_params("chart.dataLabels", json!({"on": false})))
+                    .label(tl!("None").to_string())
+                    .radio_mark(!labels_on)
                     .show(ui);
-            }
-        });
+                MenuItem::command(CommandRef::with_params("chart.dataLabels", json!({"on": true})))
+                    .label(tl!("Show").to_string())
+                    .radio_mark(labels_on)
+                    .show(ui);
+            })),
+        )
+        .label(tl!("Data Labels").to_string())
+        .icon(IconId::new("dataLabels"))
+        .arrangement(Arrangement::Stacked)
+        .show(ui);
         super::word_names::chart_layouts(ui);
     });
     row.group(RibbonGroup::new("data", tl!("Data").to_string(), IconId::new("chartData").into()), |ui| {

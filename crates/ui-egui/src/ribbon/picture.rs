@@ -10,10 +10,10 @@ use craft::ui::runtime::env::UnitKind;
 use craft::ui::style::TypeRole;
 use craft::ui::text::{NumberField, TextField};
 
-use super::arrange::{align_menu, group_menu, rotate_menu, rotation_field, wrap_menu};
+use super::arrange::{align_menu, group_menu, rotate_menu, wrap_menu};
 use wordcraft_engine::cmd::objects::drawn_frame_size;
 
-use super::common::{menu_button, size_field, weight_menu};
+use super::common::{menu_button, size_field, two_rows, weight_menu};
 use super::shape::alt_text_group;
 use super::{WordApp, json};
 use crate::colors::Target;
@@ -152,22 +152,25 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         super::word_names::picture_arrange(ui);
     });
-    // The launcher opens the Size dialog: scale, Lock aspect ratio, the original size (#2573).
-    row.group(RibbonGroup::new("picture.size", tl!("Size"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("picture.size")), |ui| {
-        let (media, w0, h0, crop0, alt0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
-            Some((at, wordcraft_doc::para::InlineObject::Image { media, w, h, float, alt, crop, .. })) => {
-                let (w, h) = drawn_frame_size(&mut app.session, &at, (w, h, &float));
-                (media, w, h, crop, alt)
-            }
-            _ => (String::new(), 0.0, 0.0, [0.0; 4], String::new()),
+    // Height and width stay in their own group. The crop fields are wider than the row, so a single
+    // Size group collapses and the height and width fields leave the ribbon.
+    row.group(RibbonGroup::new("picture.size", tl!("Size"), IconId::new("size").into()).launcher(CommandRef::new("picture.size")), |ui| {
+        let (w0, h0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
+            Some((at, wordcraft_doc::para::InlineObject::Image { w, h, float, .. })) => drawn_frame_size(&mut app.session, &at, (w, h, &float)),
+            _ => (0.0, 0.0),
+        };
+        two_rows(ui, |ui, at| {
+            // `picture.size` locks the aspect ratio, so one side is enough and the other follows.
+            let (label, key, v0) = if at == 0 { ("Shape Height", "height", h0) } else { ("Shape Width", "width", w0) };
+            size_field(ui, app, label, key, v0, true, 1.0..=4000.0);
+        });
+    });
+    row.group(RibbonGroup::new("picture.crop", tl!("Crop"), IconId::new("wordcraft.crop").into()), |ui| {
+        let (media, crop0, alt0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
+            Some((_, wordcraft_doc::para::InlineObject::Image { media, alt, crop, .. })) => (media, crop, alt),
+            _ => (String::new(), [0.0; 4], String::new()),
         };
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Row::new().show(ui, |ui, _| {
-                // `picture.size` locks the aspect ratio, so one side is enough and the other follows.
-                size_field(ui, app, "Shape Width", "width", w0, true, 1.0..=4000.0);
-                size_field(ui, app, "Shape Height", "height", h0, true, 1.0..=4000.0);
-                rotation_field(ui, app);
-            });
             Row::new().show(ui, |ui, _| {
                 ToggleButton::command(CommandRef::new("ui.crop"))
                     .label(tl!("Crop"))
