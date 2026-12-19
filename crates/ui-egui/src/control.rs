@@ -22,6 +22,7 @@ mod handler;
 mod screenshots;
 
 pub(crate) use handler::{close_refused, quit_refused};
+pub(crate) use screenshots::render_png;
 pub use handler::{handle, inspect};
 #[cfg(test)]
 mod doc_tests;

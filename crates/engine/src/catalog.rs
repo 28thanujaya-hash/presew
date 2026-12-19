@@ -550,7 +550,6 @@ Tools|Views|Full Screen View|view.fullScreenView
 /// an id is stale (`headless_errors`). A missing feature with no mark is `unknown`.
 pub const HEADLESS: &str = "\
 insert.model3d|no|engine-gap|no 3-D model reader
-insert.screenshot|no|os|ui.screenshot is this window only; no capture of other programs
 insert.onlinePicture|no|os|no online image search; documents stay offline
 insert.inkEquation|no|os|ink is recognised only as lines and shapes, not as an equation
 addins.get|no|os|add-in store service

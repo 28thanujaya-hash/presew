@@ -11,6 +11,23 @@ fn paste_target(canvas_focused: bool, backstage: bool, dialog: bool) -> bool {
 }
 
 impl WordApp {
+    /// Insert › Screenshot: capture this window's page and insert that picture.
+    pub(crate) fn insert_window_screenshot(&mut self) {
+        let Ok(rendered) = crate::control::render_png(&self.session, 1, 1.0) else {
+            self.status("This window could not be captured.");
+            return;
+        };
+        let Some(data) = rendered.get("png").and_then(|v| v.as_str()) else {
+            self.status("This window could not be captured.");
+            return;
+        };
+        let r = self.session.run("insert.picture", &json!({"data": data, "alt": "Screenshot"})).map_err(|e| e.to_string());
+        if let Err(ref e) = r {
+            self.status(e.clone());
+        }
+        self.select_inserted_picture(&r);
+    }
+
     /// Select the picture or icon the person just inserted or pasted, so it shows its handles.
     /// `insert.picture` leaves the caret after it, which scripts and agents keep so their next
     /// typing doesn't replace it (#965).

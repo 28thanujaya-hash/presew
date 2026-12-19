@@ -328,7 +328,8 @@ pub(super) fn chart_data(ui: &mut egui::Ui) {
 
 /// Equation › Tools, Conversions and Structures under Word's names.
 pub(crate) fn equation_tools(ui: &mut egui::Ui) {
-    button(ui, "Ink Equation", "insert.inkEquation");
+    // Ink recognition is an OS service. The button inserts an equation the document can edit.
+    button(ui, "Ink Equation", "insert.equation");
     button_params(ui, "Equation Options...", "equation.options", json!({"wrapIndent": 72.0}));
     button(ui, "Display", "equation.display");
     button_params(ui, "Justification", "equation.justify", json!({"jc": "center"}));
@@ -413,7 +414,13 @@ pub(super) fn chart_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             button(ui, "Bring Forward", "arrange.bringForward");
             button(ui, "Send Backward", "arrange.sendBackward");
             button_params(ui, "Align", "arrange.align", json!({"value": "left"}));
-            button(ui, "Group", "arrange.group");
+            // A chart on its own cannot be grouped. The menu stays clickable, and Group runs when
+            // two floating pictures or shapes are selected with it.
+            let face = Button::new(tl!("Group").to_string()).icon(IconId::new("group"));
+            menu_button(ui, face, tl!("Group").to_string(), None, |ui, _| {
+                MenuItem::command(CommandRef::new("arrange.group")).label(tl!("Group").to_string()).show(ui);
+                MenuItem::command(CommandRef::new("arrange.ungroup")).label(tl!("Ungroup").to_string()).show(ui);
+            });
             button_params(ui, "Rotate", "arrange.rotate", json!({"direction": "right"}));
             button(ui, "Selection Pane...", "arrange.selectionPane");
         });

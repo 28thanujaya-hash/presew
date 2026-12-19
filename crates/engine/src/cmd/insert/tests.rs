@@ -861,9 +861,14 @@ fn ribbon_buttons_that_did_nothing_now_produce_output() {
     assert_eq!(s.status, "Markup: none");
     assert!(!s.view.show_markup);
 
-    for id in ["insert.screenshot", "insert.inkEquation", "insert.onlinePicture", "insert.model3d"] {
+    for id in ["insert.inkEquation", "insert.onlinePicture", "insert.model3d"] {
         assert!(matches!(s.run(id, &json!({})), Err(CmdError::Unknown(_))), "{id} is not a stand-in command");
     }
+    s.run("insert.screenshot", &json!({})).unwrap();
+    assert!(
+        s.ui_requests.iter().any(|r| r.get("open").and_then(serde_json::Value::as_str) == Some("screenshot")),
+        "screenshot asks the app to capture this window"
+    );
 
     s.run("insert.chart", &json!({"type": "column"})).unwrap();
     let labelled = s.run("chart.dataLabels", &json!({"on": true})).unwrap();
